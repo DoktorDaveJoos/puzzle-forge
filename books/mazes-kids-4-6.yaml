@@ -1,0 +1,36 @@
+# books/mazes-kids-4-6.yaml
+
+meta:
+  title: "50 Labyrinthe für kleine Entdecker"
+  subtitle: "Rätselspaß für Kinder ab 4 Jahren"
+  author: "David"
+  language: de
+  isbn: ""
+  age_range: "4-6"
+
+format:
+  trim_size: "8.5x11"
+  bleed: true
+  paper_color: white
+  ink_type: bw
+
+theme: minimal
+
+seed: 42
+
+content:
+  - type: title-page
+
+  - type: instructions
+    text: |
+      Finde den Weg vom Start (●) zum Ziel (★)!
+      Viel Spaß beim Rätseln!
+
+  - type: puzzle-section
+    engine: maze
+    count: 50
+    heading: "Labyrinth"
+
+  - type: solutions
+    layout: grid
+    heading: "Lösungen"
