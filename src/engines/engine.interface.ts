@@ -1,0 +1,30 @@
+import type { AgeRange } from '../schemas/book-config.js';
+import type { SeededRNG } from '../utils/random.js';
+
+export interface PuzzleConfig {
+  ageRange: AgeRange;
+  rng: SeededRNG;
+  options?: Record<string, unknown>;
+}
+
+export interface GeneratedPuzzle {
+  type: string;
+  puzzleSvg: string;
+  solutionSvg: string;
+  metadata: {
+    ageRange: AgeRange;
+    seed: number;
+    [key: string]: unknown;
+  };
+}
+
+export interface PuzzleEngine {
+  readonly type: string;
+  getDefaults(ageRange: AgeRange): Record<string, unknown>;
+  generate(config: PuzzleConfig): GeneratedPuzzle;
+}
+
+export interface SolutionLayout {
+  cols: number;
+  rows: number;
+}
