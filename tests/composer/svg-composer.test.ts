@@ -53,13 +53,6 @@ describe('SVG Composer', () => {
   });
 
   describe('background compositing', () => {
-    const bgBaseParams = {
-      trimSize: '8.5x11' as const,
-      hasBleed: true,
-      totalPageCount: 100,
-      language: 'de',
-    };
-
     const background: BackgroundInfo = {
       imagePath: '/absolute/path/to/backgrounds/01.png',
       cutout: { x: 20, y: 15, width: 60, height: 60 },
@@ -67,7 +60,7 @@ describe('SVG Composer', () => {
 
     it('composePuzzlePage includes background image layer', () => {
       const html = composePuzzlePage({
-        ...bgBaseParams,
+        ...baseParams,
         pageNumber: 3,
         puzzleSvg: '<svg></svg>',
         heading: 'Labyrinth',
@@ -80,7 +73,7 @@ describe('SVG Composer', () => {
 
     it('composePuzzlePage includes white cutout', () => {
       const html = composePuzzlePage({
-        ...bgBaseParams,
+        ...baseParams,
         pageNumber: 3,
         puzzleSvg: '<svg></svg>',
         heading: 'Labyrinth',
@@ -95,7 +88,7 @@ describe('SVG Composer', () => {
 
     it('composePuzzlePage without background has no background-image', () => {
       const html = composePuzzlePage({
-        ...bgBaseParams,
+        ...baseParams,
         pageNumber: 3,
         puzzleSvg: '<svg></svg>',
         heading: 'Labyrinth',
@@ -106,7 +99,7 @@ describe('SVG Composer', () => {
 
     it('composeTitlePage includes background when provided', () => {
       const html = composeTitlePage({
-        ...bgBaseParams,
+        ...baseParams,
         pageNumber: 1,
         title: 'Test Book',
         subtitle: 'Subtitle',
@@ -119,7 +112,7 @@ describe('SVG Composer', () => {
 
     it('composeInstructionsPage includes background when provided', () => {
       const html = composeInstructionsPage({
-        ...bgBaseParams,
+        ...baseParams,
         pageNumber: 2,
         text: 'Find the way!',
         background,

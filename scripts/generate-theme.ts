@@ -211,8 +211,8 @@ async function main(): Promise<void> {
 
   // Step 2: Generate images
   const bgDir = path.join(themeDir, 'backgrounds');
-  if (force && fs.existsSync(themeDir)) {
-    fs.rmSync(themeDir, { recursive: true });
+  if (force) {
+    fs.rmSync(themeDir, { recursive: true, force: true });
   }
   fs.mkdirSync(bgDir, { recursive: true });
 

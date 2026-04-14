@@ -79,14 +79,19 @@ function cutoutContentStyle(cutout: BackgroundInfo['cutout']): string {
   ].join('; ');
 }
 
-export function composePuzzlePage(params: PuzzlePageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, puzzleSvg, heading, puzzleIndex, background } = params;
-
+function resolvePageShell(params: BasePageParams): { outerStyle: string; bgHtml: string; innerStyle: string } {
+  const { trimSize, hasBleed, totalPageCount, pageNumber, background } = params;
   const outerStyle = pageStyle(trimSize, hasBleed);
   const bgHtml = background ? backgroundLayers(background) : '';
   const innerStyle = background
     ? cutoutContentStyle(background.cutout)
     : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  return { outerStyle, bgHtml, innerStyle };
+}
+
+export function composePuzzlePage(params: PuzzlePageParams): string {
+  const { puzzleSvg, heading, puzzleIndex, pageNumber } = params;
+  const { outerStyle, bgHtml, innerStyle } = resolvePageShell(params);
 
   return `<div class="page" style="${outerStyle}">
   ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
@@ -98,13 +103,8 @@ export function composePuzzlePage(params: PuzzlePageParams): string {
 }
 
 export function composeTitlePage(params: TitlePageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, title, subtitle, author, background } = params;
-
-  const outerStyle = pageStyle(trimSize, hasBleed);
-  const bgHtml = background ? backgroundLayers(background) : '';
-  const innerStyle = background
-    ? cutoutContentStyle(background.cutout)
-    : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  const { title, subtitle, author } = params;
+  const { outerStyle, bgHtml, innerStyle } = resolvePageShell(params);
 
   const subtitleHtml = subtitle
     ? `\n    <div style="font-family: 'Nunito', sans-serif; font-size: 18pt; text-align: center; margin-top: 16pt;">${subtitle}</div>`
@@ -121,13 +121,8 @@ export function composeTitlePage(params: TitlePageParams): string {
 }
 
 export function composeInstructionsPage(params: InstructionsPageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, text, background } = params;
-
-  const outerStyle = pageStyle(trimSize, hasBleed);
-  const bgHtml = background ? backgroundLayers(background) : '';
-  const innerStyle = background
-    ? cutoutContentStyle(background.cutout)
-    : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  const { text } = params;
+  const { outerStyle, bgHtml, innerStyle } = resolvePageShell(params);
 
   return `<div class="page" style="${outerStyle}">
   ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import yaml from 'yaml';
+import { parse } from 'yaml';
 import { ThemeManifestSchema, type ThemeManifest } from '../schemas/theme-manifest.js';
 
 const DEFAULT_THEMES_DIR = path.join(process.cwd(), 'themes');
@@ -13,7 +13,7 @@ export async function loadThemeManifest(
   const manifestPath = path.join(themeDir, 'manifest.yaml');
 
   const raw = await fs.readFile(manifestPath, 'utf-8');
-  const parsed = yaml.parse(raw);
+  const parsed = parse(raw);
   const manifest = ThemeManifestSchema.parse(parsed);
 
   if (manifest.backgrounds) {
