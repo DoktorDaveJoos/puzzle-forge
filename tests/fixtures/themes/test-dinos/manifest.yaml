@@ -1,0 +1,11 @@
+name: Test Dinos
+slug: test-dinos
+assets: {}
+backgrounds:
+  cutout:
+    x: 20
+    y: 15
+    width: 60
+    height: 60
+  files:
+    - backgrounds/01.png

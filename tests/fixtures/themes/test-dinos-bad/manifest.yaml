@@ -1,0 +1,11 @@
+name: Bad Dinos
+slug: test-dinos-bad
+assets: {}
+backgrounds:
+  cutout:
+    x: 20
+    y: 15
+    width: 60
+    height: 60
+  files:
+    - backgrounds/missing.png
