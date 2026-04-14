@@ -71,7 +71,7 @@ describe('SVG Composer', () => {
       expect(html).toContain('01.png');
     });
 
-    it('composePuzzlePage includes white cutout', () => {
+    it('composePuzzlePage positions content in cutout area', () => {
       const html = composePuzzlePage({
         ...baseParams,
         pageNumber: 3,
@@ -80,10 +80,10 @@ describe('SVG Composer', () => {
         puzzleIndex: 0,
         background,
       });
-      expect(html).toContain('left:20%');
-      expect(html).toContain('top:15%');
-      expect(html).toContain('width:60%');
-      expect(html).toContain('height:60%');
+      expect(html).toContain('left: 20%');
+      expect(html).toContain('top: 15%');
+      expect(html).toContain('width: 60%');
+      expect(html).toContain('height: 60%');
     });
 
     it('composePuzzlePage without background has no background-image', () => {

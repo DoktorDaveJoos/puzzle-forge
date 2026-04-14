@@ -65,8 +65,7 @@ function contentAreaStyle(trimSize: TrimSize, hasBleed: boolean, totalPageCount:
 }
 
 function backgroundLayers(bg: BackgroundInfo): string {
-  return `<div style="position:absolute;top:0;left:0;width:100%;height:100%;background-image:url('file://${bg.imagePath}');background-size:100% 100%;background-repeat:no-repeat;"></div>` +
-    `<div style="position:absolute;top:${bg.cutout.y}%;left:${bg.cutout.x}%;width:${bg.cutout.width}%;height:${bg.cutout.height}%;background:white;"></div>`;
+  return `<div style="position:absolute;top:0;left:0;width:100%;height:100%;background-image:url('file://${bg.imagePath}');background-size:100% 100%;background-repeat:no-repeat;"></div>`;
 }
 
 function cutoutContentStyle(cutout: BackgroundInfo['cutout']): string {
@@ -94,10 +93,10 @@ export function composePuzzlePage(params: PuzzlePageParams): string {
   const { outerStyle, bgHtml, innerStyle } = resolvePageShell(params);
 
   return `<div class="page" style="${outerStyle}">
-  ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
-    <div style="font-family: 'Fredoka One', cursive; font-size: 24pt; text-align: center;">${heading} #${puzzleIndex}</div>
-    <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0;">${puzzleSvg}</div>
-    <div style="font-family: 'Nunito', sans-serif; font-size: 10pt; text-align: center;">${pageNumber}</div>
+  ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+    <div style="font-family: 'Fredoka One', cursive; font-size: 24pt; text-align: center; background: white; padding: 2pt 8pt; border-radius: 4pt;">${heading} #${puzzleIndex}</div>
+    <div style="display: flex; align-items: center; justify-content: center; width: 100%; background: white;">${puzzleSvg}</div>
+    <div style="font-family: 'Nunito', sans-serif; font-size: 10pt; text-align: center; background: white; padding: 1pt 6pt; border-radius: 3pt;">${pageNumber}</div>
   </div>
 </div>`;
 }
