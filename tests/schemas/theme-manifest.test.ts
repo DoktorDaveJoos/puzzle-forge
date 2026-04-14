@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ThemeManifestSchema } from '../../src/schemas/theme-manifest';
+import { ThemeManifestSchema } from '../../src/schemas/theme-manifest.js';
 
 describe('ThemeManifestSchema', () => {
   it('validates minimal theme (no backgrounds)', () => {
