@@ -48,6 +48,11 @@ function parseArgs(): { slug: string; count: number; force: boolean } {
 // ─── Validation ──────────────────────────────────────────────────────────────
 
 function validate(slug: string, force: boolean): string {
+  if (!/^[a-z0-9-]+$/.test(slug)) {
+    console.error('❌ Slug must be lowercase alphanumeric with hyphens only');
+    process.exit(1);
+  }
+
   const apiKey = process.env.GOOGLE_API_KEY;
   if (!apiKey) {
     console.error('❌ GOOGLE_API_KEY environment variable is required');
@@ -165,7 +170,7 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
 // ─── Manifest Writing ────────────────────────────────────────────────────────
 
 function writeManifest(themeDir: string, slug: string, files: string[]): void {
-  const name = slug.charAt(0).toUpperCase() + slug.slice(1);
+  const name = slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
   const filesList = files.map(f => `    - ${f}`).join('\n');
 
   const manifest = `name: ${name}
@@ -249,6 +254,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error('❌ Fatal error:', err.message);
+  const msg = err instanceof Error ? err.message : String(err);
+  console.error('❌ Fatal error:', msg);
   process.exit(1);
 });
