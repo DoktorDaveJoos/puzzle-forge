@@ -123,19 +123,19 @@ async function generateStory(ai: GoogleGenAI, theme: string, count: number): Pro
 
 // ─── Image Generation ────────────────────────────────────────────────────────
 
-const IMAGE_PROMPT_PREFIX = `A decorative border illustration for a children's coloring book page. \
-Black and white line art only. Bold, clean, smooth outlines on pure white background. \
+const IMAGE_PROMPT_PREFIX = `Children's coloring book page — decorative border frame illustration. \
+Black ink line art on white paper. Bold, clean, smooth outlines. \
 No shading, no gradients, no color, no gray. No text, no letters, no numbers.
 
-This is a FRAME design: all characters, animals, plants, and objects are arranged around \
-the EDGES of the page (top, bottom, left, right, corners) creating a decorative border. \
-The CENTER of the page is completely empty white space — nothing there at all. \
-Like a picture frame made of cute cartoon illustrations.
+Layout: BORDER FRAME — all illustrations arranged around the outer edges of the page. \
+The large center area is COMPLETELY EMPTY white space.
 
-Style: professional children's coloring book, cute rounded friendly cartoon characters, \
-clean well-defined lines, easy to color in.
+`;
 
-Border scene: `;
+const IMAGE_PROMPT_SUFFIX = `
+
+Style: cute friendly cartoon characters for children ages 4-8, big expressive eyes, \
+rounded shapes, fun details. Professional coloring book quality with clear lines easy to color in.`;
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
@@ -145,7 +145,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise<Buffer | null> {
-  const prompt = IMAGE_PROMPT_PREFIX + sceneDescription;
+  const prompt = IMAGE_PROMPT_PREFIX + sceneDescription + IMAGE_PROMPT_SUFFIX;
 
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
@@ -155,6 +155,7 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
         config: {
           numberOfImages: 1,
           aspectRatio: '3:4',
+          imageSize: '2K',
         },
       });
 
@@ -184,7 +185,7 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
 async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
   return sharp(imageBuffer)
     .grayscale()
-    .threshold(200)
+    .threshold(230)
     .png()
     .toBuffer();
 }
