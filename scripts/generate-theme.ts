@@ -73,16 +73,22 @@ function validate(slug: string, force: boolean): string {
 
 // ─── Story Generation ────────────────────────────────────────────────────────
 
-const STORY_PROMPT = `You are a beloved children's book author. Create a joyful, playful, \
-kid-safe story about "{theme}" for children ages 4-8. The story should \
-have positive vibes, friendly characters, and a happy tone throughout.
+const STORY_PROMPT = `You are a beloved children's book illustrator designing decorative page \
+borders about "{theme}" for a children's activity book (ages 4-8). \
+The story should have positive vibes, friendly characters, and a happy tone.
 
-Break the story into exactly {count} scenes.
+Create exactly {count} scene descriptions for decorative BORDER illustrations. \
+Each border frames a large empty rectangle in the center of the page (where a puzzle will go).
 
-For each scene, write a one-sentence visual description that an illustrator \
-could draw. Focus on cute, friendly characters doing fun activities in \
-cheerful settings. No scary elements, no danger, no sadness.
-No text or words should appear in the illustrations.
+For each scene, describe what characters and elements appear AROUND THE EDGES of the page: \
+top border, bottom border, left side, right side, and corners. The center must stay empty. \
+Think of it like a picture frame made of cute characters and scenery.
+
+Example format: "Top: two friendly dinosaurs peeking down from behind clouds. \
+Bottom: flowers and small dinosaurs playing in grass. Left: tall palm tree with a bird. \
+Right: volcano with butterflies. The center is completely empty."
+
+No scary elements, no text in the illustrations.
 
 Output ONLY a JSON array of strings, one per scene. No other text.`;
 
@@ -117,13 +123,19 @@ async function generateStory(ai: GoogleGenAI, theme: string, count: number): Pro
 
 // ─── Image Generation ────────────────────────────────────────────────────────
 
-const IMAGE_PROMPT_PREFIX = `Children's coloring book page. Black and white line art only. \
-Bold, clean, smooth outlines on a pure white background. No shading, no gradients, no fills, \
-no color, no gray tones. No text, no letters, no numbers. \
-Cute, rounded, friendly cartoon style like a professional coloring book for kids ages 4-8. \
-High quality illustration with clear, well-defined lines that are easy to color in.
+const IMAGE_PROMPT_PREFIX = `A decorative border illustration for a children's coloring book page. \
+Black and white line art only. Bold, clean, smooth outlines on pure white background. \
+No shading, no gradients, no color, no gray. No text, no letters, no numbers.
 
-Scene: `;
+This is a FRAME design: all characters, animals, plants, and objects are arranged around \
+the EDGES of the page (top, bottom, left, right, corners) creating a decorative border. \
+The CENTER of the page is completely empty white space — nothing there at all. \
+Like a picture frame made of cute cartoon illustrations.
+
+Style: professional children's coloring book, cute rounded friendly cartoon characters, \
+clean well-defined lines, easy to color in.
+
+Border scene: `;
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
@@ -138,7 +150,7 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       const response = await ai.models.generateImages({
-        model: 'imagen-4.0-generate-001',
+        model: 'imagen-4.0-ultra-generate-001',
         prompt,
         config: {
           numberOfImages: 1,
