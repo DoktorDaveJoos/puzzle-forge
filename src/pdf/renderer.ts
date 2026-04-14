@@ -10,7 +10,10 @@ export interface RenderOptions {
 
 export async function renderPdf(options: RenderOptions): Promise<void> {
   const dims = getPageDimensions(options.trimSize, options.hasBleed);
-  const browser = await puppeteer.launch({ headless: true });
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: ['--allow-file-access-from-files'],
+  });
   try {
     const page = await browser.newPage();
     await page.setContent(options.html, { waitUntil: 'networkidle0' });
