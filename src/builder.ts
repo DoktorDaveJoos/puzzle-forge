@@ -11,10 +11,12 @@ import {
   composeNotesPage,
   composeSolutionGridPage,
 } from './composer/svg-composer.js';
+import type { BackgroundInfo } from './composer/svg-composer.js';
 import { buildSolutionPages, type SolutionEntry } from './solutions/solution-page.js';
 import { buildHtmlDocument } from './pdf/page-template.js';
 import { renderPdf } from './pdf/renderer.js';
 import { getString } from './i18n/strings.js';
+import { loadThemeManifest } from './themes/loader.js';
 import './engines/maze.js'; // Register maze engine
 
 // ─── loadConfig ───────────────────────────────────────────────────────────────
@@ -27,7 +29,7 @@ export function loadConfig(yamlPath: string): BookConfig {
 
 // ─── assemblePages ────────────────────────────────────────────────────────────
 
-export function assemblePages(config: BookConfig): string[] {
+export async function assemblePages(config: BookConfig): Promise<string[]> {
   const { meta, format, content, seed: configSeed } = config;
 
   // 1. Determine seed
@@ -35,6 +37,22 @@ export function assemblePages(config: BookConfig): string[] {
   console.log(`🌱 Using seed: ${seed}`);
 
   const masterRng = new SeededRNG(seed);
+
+  // Load theme manifest and set up round-robin background assignment
+  const manifest = await loadThemeManifest(config.theme);
+  const bgFiles = manifest.backgrounds?.files;
+  const cutout = manifest.backgrounds?.cutout;
+  let bgPageIndex = 0;
+
+  function nextBackground(): BackgroundInfo | undefined {
+    if (!bgFiles || !cutout) return undefined;
+    const bg: BackgroundInfo = {
+      imagePath: bgFiles[bgPageIndex % bgFiles.length],
+      cutout,
+    };
+    bgPageIndex++;
+    return bg;
+  }
 
   // 2. First pass: generate all puzzles for all puzzle-sections
   interface SectionPuzzles {
@@ -113,6 +131,7 @@ export function assemblePages(config: BookConfig): string[] {
           title: meta.title,
           subtitle: meta.subtitle,
           author: meta.author,
+          background: nextBackground(),
         }),
       );
     } else if (item.type === 'instructions') {
@@ -125,6 +144,7 @@ export function assemblePages(config: BookConfig): string[] {
           language: meta.language,
           pageNumber,
           text: item.text,
+          background: nextBackground(),
         }),
       );
     } else if (item.type === 'puzzle-section') {
@@ -143,6 +163,7 @@ export function assemblePages(config: BookConfig): string[] {
             puzzleSvg: puzzle.puzzleSvg,
             heading,
             puzzleIndex: globalPuzzleIndex,
+            background: nextBackground(),
           }),
         );
 
@@ -206,7 +227,7 @@ export async function buildBook(yamlPath: string, outputDir: string): Promise<vo
   const outputPath = `${outputDir}/${baseName}-s${seed}.pdf`;
 
   console.log(`🧩 Assembling pages...`);
-  const pages = assemblePages({ ...config, seed });
+  const pages = await assemblePages({ ...config, seed });
 
   console.log(`📄 Building HTML document...`);
   const html = buildHtmlDocument(config.format.trim_size, config.format.bleed, pages);
