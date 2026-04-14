@@ -27,7 +27,13 @@ export async function loadThemeManifest(
       }
       resolvedFiles.push(absPath);
     }
-    manifest.backgrounds.files = resolvedFiles;
+    return {
+      ...manifest,
+      backgrounds: {
+        ...manifest.backgrounds,
+        files: resolvedFiles,
+      },
+    };
   }
 
   return manifest;

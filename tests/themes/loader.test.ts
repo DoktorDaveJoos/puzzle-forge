@@ -7,11 +7,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const FIXTURES_DIR = path.join(__dirname, '..', 'fixtures', 'themes');
-const THEMES_DIR = path.join(__dirname, '..', '..', 'themes');
 
 describe('loadThemeManifest', () => {
   it('loads minimal theme with no backgrounds', async () => {
-    const manifest = await loadThemeManifest('minimal', THEMES_DIR);
+    const manifest = await loadThemeManifest('test-minimal', FIXTURES_DIR);
     expect(manifest.slug).toBe('minimal');
     expect(manifest.backgrounds).toBeUndefined();
   });
@@ -27,7 +26,7 @@ describe('loadThemeManifest', () => {
 
   it('throws on missing theme directory', async () => {
     await expect(
-      loadThemeManifest('nonexistent', THEMES_DIR)
+      loadThemeManifest('nonexistent', FIXTURES_DIR)
     ).rejects.toThrow();
   });
 
