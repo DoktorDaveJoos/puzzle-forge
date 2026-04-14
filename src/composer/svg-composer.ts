@@ -1,15 +1,11 @@
 import { getPageDimensions, type TrimSize } from '../pdf/kdp-specs.js';
 import { getContentArea } from './layout.js';
 import { getString } from '../i18n/strings.js';
+import type { Cutout } from '../schemas/theme-manifest.js';
 
 export interface BackgroundInfo {
   imagePath: string;
-  cutout: {
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-  };
+  cutout: Cutout;
 }
 
 interface BasePageParams {
