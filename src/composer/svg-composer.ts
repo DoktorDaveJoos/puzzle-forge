@@ -2,12 +2,23 @@ import { getPageDimensions, type TrimSize } from '../pdf/kdp-specs.js';
 import { getContentArea } from './layout.js';
 import { getString } from '../i18n/strings.js';
 
+export interface BackgroundInfo {
+  imagePath: string;
+  cutout: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  };
+}
+
 interface BasePageParams {
   trimSize: TrimSize;
   hasBleed: boolean;
   totalPageCount: number;
   language: string;
   pageNumber: number;
+  background?: BackgroundInfo;
 }
 
 export interface PuzzlePageParams extends BasePageParams {
@@ -57,26 +68,47 @@ function contentAreaStyle(trimSize: TrimSize, hasBleed: boolean, totalPageCount:
   ].join('; ');
 }
 
+function backgroundLayers(bg: BackgroundInfo): string {
+  return `<div style="position:absolute;top:0;left:0;width:100%;height:100%;background-image:url('file://${bg.imagePath}');background-size:100% 100%;background-repeat:no-repeat;"></div>` +
+    `<div style="position:absolute;top:${bg.cutout.y}%;left:${bg.cutout.x}%;width:${bg.cutout.width}%;height:${bg.cutout.height}%;background:white;"></div>`;
+}
+
+function cutoutContentStyle(cutout: BackgroundInfo['cutout']): string {
+  return [
+    `position: absolute`,
+    `top: ${cutout.y}%`,
+    `left: ${cutout.x}%`,
+    `width: ${cutout.width}%`,
+    `height: ${cutout.height}%`,
+  ].join('; ');
+}
+
 export function composePuzzlePage(params: PuzzlePageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, puzzleSvg, heading, puzzleIndex } = params;
+  const { trimSize, hasBleed, totalPageCount, pageNumber, puzzleSvg, heading, puzzleIndex, background } = params;
 
   const outerStyle = pageStyle(trimSize, hasBleed);
-  const innerStyle = contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  const bgHtml = background ? backgroundLayers(background) : '';
+  const innerStyle = background
+    ? cutoutContentStyle(background.cutout)
+    : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
 
   return `<div class="page" style="${outerStyle}">
-  <div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
+  ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: space-between;">
     <div style="font-family: 'Fredoka One', cursive; font-size: 24pt; text-align: center;">${heading} #${puzzleIndex}</div>
-    <div style="flex: 1; display: flex; align-items: center; justify-content: center;">${puzzleSvg}</div>
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center; width: 100%; min-height: 0;">${puzzleSvg}</div>
     <div style="font-family: 'Nunito', sans-serif; font-size: 10pt; text-align: center;">${pageNumber}</div>
   </div>
 </div>`;
 }
 
 export function composeTitlePage(params: TitlePageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, title, subtitle, author } = params;
+  const { trimSize, hasBleed, totalPageCount, pageNumber, title, subtitle, author, background } = params;
 
   const outerStyle = pageStyle(trimSize, hasBleed);
-  const innerStyle = contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  const bgHtml = background ? backgroundLayers(background) : '';
+  const innerStyle = background
+    ? cutoutContentStyle(background.cutout)
+    : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
 
   const subtitleHtml = subtitle
     ? `\n    <div style="font-family: 'Nunito', sans-serif; font-size: 18pt; text-align: center; margin-top: 16pt;">${subtitle}</div>`
@@ -86,20 +118,23 @@ export function composeTitlePage(params: TitlePageParams): string {
     : '';
 
   return `<div class="page" style="${outerStyle}">
-  <div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+  ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
     <div style="font-family: 'Fredoka One', cursive; font-size: 36pt; text-align: center;">${title}</div>${subtitleHtml}${authorHtml}
   </div>
 </div>`;
 }
 
 export function composeInstructionsPage(params: InstructionsPageParams): string {
-  const { trimSize, hasBleed, totalPageCount, pageNumber, text } = params;
+  const { trimSize, hasBleed, totalPageCount, pageNumber, text, background } = params;
 
   const outerStyle = pageStyle(trimSize, hasBleed);
-  const innerStyle = contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
+  const bgHtml = background ? backgroundLayers(background) : '';
+  const innerStyle = background
+    ? cutoutContentStyle(background.cutout)
+    : contentAreaStyle(trimSize, hasBleed, totalPageCount, pageNumber);
 
   return `<div class="page" style="${outerStyle}">
-  <div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
+  ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
     <div style="font-family: 'Nunito', sans-serif; font-size: 16pt; text-align: center; white-space: pre-wrap;">${text}</div>
   </div>
 </div>`;

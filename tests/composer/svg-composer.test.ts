@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { composePuzzlePage, composeTitlePage, composeInstructionsPage, composeNotesPage } from '../../src/composer/svg-composer.js';
+import { composePuzzlePage, composeTitlePage, composeInstructionsPage, composeNotesPage, type BackgroundInfo } from '../../src/composer/svg-composer.js';
 
 describe('SVG Composer', () => {
   const baseParams = {
@@ -50,5 +50,82 @@ describe('SVG Composer', () => {
       pageNumber: 100,
     });
     expect(html).toContain('Notizen');
+  });
+
+  describe('background compositing', () => {
+    const bgBaseParams = {
+      trimSize: '8.5x11' as const,
+      hasBleed: true,
+      totalPageCount: 100,
+      language: 'de',
+    };
+
+    const background: BackgroundInfo = {
+      imagePath: '/absolute/path/to/backgrounds/01.png',
+      cutout: { x: 20, y: 15, width: 60, height: 60 },
+    };
+
+    it('composePuzzlePage includes background image layer', () => {
+      const html = composePuzzlePage({
+        ...bgBaseParams,
+        pageNumber: 3,
+        puzzleSvg: '<svg></svg>',
+        heading: 'Labyrinth',
+        puzzleIndex: 0,
+        background,
+      });
+      expect(html).toContain('background-image');
+      expect(html).toContain('01.png');
+    });
+
+    it('composePuzzlePage includes white cutout', () => {
+      const html = composePuzzlePage({
+        ...bgBaseParams,
+        pageNumber: 3,
+        puzzleSvg: '<svg></svg>',
+        heading: 'Labyrinth',
+        puzzleIndex: 0,
+        background,
+      });
+      expect(html).toContain('left:20%');
+      expect(html).toContain('top:15%');
+      expect(html).toContain('width:60%');
+      expect(html).toContain('height:60%');
+    });
+
+    it('composePuzzlePage without background has no background-image', () => {
+      const html = composePuzzlePage({
+        ...bgBaseParams,
+        pageNumber: 3,
+        puzzleSvg: '<svg></svg>',
+        heading: 'Labyrinth',
+        puzzleIndex: 0,
+      });
+      expect(html).not.toContain('background-image');
+    });
+
+    it('composeTitlePage includes background when provided', () => {
+      const html = composeTitlePage({
+        ...bgBaseParams,
+        pageNumber: 1,
+        title: 'Test Book',
+        subtitle: 'Subtitle',
+        author: 'Author',
+        background,
+      });
+      expect(html).toContain('background-image');
+      expect(html).toContain('01.png');
+    });
+
+    it('composeInstructionsPage includes background when provided', () => {
+      const html = composeInstructionsPage({
+        ...bgBaseParams,
+        pageNumber: 2,
+        text: 'Find the way!',
+        background,
+      });
+      expect(html).toContain('background-image');
+      expect(html).toContain('01.png');
+    });
   });
 });
