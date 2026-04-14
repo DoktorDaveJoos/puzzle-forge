@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
 import puppeteer from 'puppeteer';
 import { getPageDimensions, type TrimSize } from './kdp-specs.js';
 
@@ -10,13 +13,14 @@ export interface RenderOptions {
 
 export async function renderPdf(options: RenderOptions): Promise<void> {
   const dims = getPageDimensions(options.trimSize, options.hasBleed);
-  const browser = await puppeteer.launch({
-    headless: true,
-    args: ['--allow-file-access-from-files'],
-  });
+
+  const tmpHtml = path.join(os.tmpdir(), `puzzle-forge-${Date.now()}.html`);
+  fs.writeFileSync(tmpHtml, options.html);
+
+  const browser = await puppeteer.launch({ headless: true });
   try {
     const page = await browser.newPage();
-    await page.setContent(options.html, { waitUntil: 'networkidle0' });
+    await page.goto(`file://${tmpHtml}`, { waitUntil: 'networkidle0' });
     await page.pdf({
       path: options.outputPath,
       width: `${dims.pageWidth}in`,
@@ -27,5 +31,6 @@ export async function renderPdf(options: RenderOptions): Promise<void> {
     });
   } finally {
     await browser.close();
+    fs.unlinkSync(tmpHtml);
   }
 }
