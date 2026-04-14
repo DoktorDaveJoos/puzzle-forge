@@ -111,9 +111,8 @@ describe('themed page assembly', () => {
     const pages = await assemblePages(themedConfig);
     const unthemedPages = pages.filter(p => !p.includes('background-image'));
 
-    for (const page of unthemedPages) {
-      expect(page).not.toContain('background-image');
-    }
+    // title(1) + instructions(1) + puzzles(3) = 5 themed, solutions(1) = 1 unthemed
+    expect(unthemedPages).toHaveLength(1);
   });
 
   it('minimal theme produces no background-image', async () => {

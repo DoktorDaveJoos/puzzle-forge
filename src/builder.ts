@@ -10,8 +10,8 @@ import {
   composeInstructionsPage,
   composeNotesPage,
   composeSolutionGridPage,
+  type BackgroundInfo,
 } from './composer/svg-composer.js';
-import type { BackgroundInfo } from './composer/svg-composer.js';
 import { buildSolutionPages, type SolutionEntry } from './solutions/solution-page.js';
 import { buildHtmlDocument } from './pdf/page-template.js';
 import { renderPdf } from './pdf/renderer.js';
