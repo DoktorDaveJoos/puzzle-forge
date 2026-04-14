@@ -84,11 +84,6 @@ could draw. Focus on cute, friendly characters doing fun activities in \
 cheerful settings. No scary elements, no danger, no sadness.
 No text or words should appear in the illustrations.
 
-IMPORTANT composition rule: The center of each illustration will be covered \
-by a puzzle, so all characters, animals, objects, and action must be placed \
-around the edges and borders of the scene — top, bottom, left, right, and \
-corners. The center area should be open sky, grass, water, or empty space.
-
 Output ONLY a JSON array of strings, one per scene. No other text.`;
 
 async function generateStory(ai: GoogleGenAI, theme: string, count: number): Promise<string[]> {
@@ -122,15 +117,11 @@ async function generateStory(ai: GoogleGenAI, theme: string, count: number): Pro
 
 // ─── Image Generation ────────────────────────────────────────────────────────
 
-const IMAGE_PROMPT_PREFIX = `Black and white line art coloring book page for children. \
-Pure black outlines on pure white background. Absolutely no color, no gray, no shading, \
-no gradients, no fills. Bold clean outlines only. No text, no letters, no numbers. \
-Cheerful, playful, friendly style with rounded shapes and happy expressions.
-
-COMPOSITION: All characters, objects, and scenery must be placed along the top, bottom, \
-left, and right EDGES of the page, framing a large empty center area. The center \
-rectangle (approximately 60% width and 60% height) must be completely blank white — \
-no lines, no shapes, nothing. Think of it as a decorative border around an empty middle.
+const IMAGE_PROMPT_PREFIX = `Children's coloring book page. Black and white line art only. \
+Bold, clean, smooth outlines on a pure white background. No shading, no gradients, no fills, \
+no color, no gray tones. No text, no letters, no numbers. \
+Cute, rounded, friendly cartoon style like a professional coloring book for kids ages 4-8. \
+High quality illustration with clear, well-defined lines that are easy to color in.
 
 Scene: `;
 
@@ -147,7 +138,7 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
   for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
     try {
       const response = await ai.models.generateImages({
-        model: 'imagen-4.0-fast-generate-001',
+        model: 'imagen-4.0-generate-001',
         prompt,
         config: {
           numberOfImages: 1,
@@ -178,26 +169,10 @@ async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise
 
 // ─── Post-Processing ─────────────────────────────────────────────────────────
 
-const CUTOUT = { x: 20, y: 15, width: 60, height: 60 };
-
 async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
-  const metadata = await sharp(imageBuffer).metadata();
-  const imgWidth = metadata.width!;
-  const imgHeight = metadata.height!;
-
-  const cutoutLeft = Math.round(imgWidth * CUTOUT.x / 100);
-  const cutoutTop = Math.round(imgHeight * CUTOUT.y / 100);
-  const cutoutWidth = Math.round(imgWidth * CUTOUT.width / 100);
-  const cutoutHeight = Math.round(imgHeight * CUTOUT.height / 100);
-
-  const whiteCutout = await sharp({
-    create: { width: cutoutWidth, height: cutoutHeight, channels: 3, background: { r: 255, g: 255, b: 255 } },
-  }).png().toBuffer();
-
   return sharp(imageBuffer)
     .grayscale()
-    .threshold(128)
-    .composite([{ input: whiteCutout, left: cutoutLeft, top: cutoutTop }])
+    .threshold(200)
     .png()
     .toBuffer();
 }
