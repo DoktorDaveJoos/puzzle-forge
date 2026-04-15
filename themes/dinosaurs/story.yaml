@@ -1,0 +1,197 @@
+theme: dinosaurs
+age_range: 4-6
+title: "Dino-Labyrinthe: Ein prähistorisches Abenteuer"
+subtitle: Spannende Wege und knifflige Rätsel für kleine Entdecker von 4 bis 6 Jahren
+premise: Begleite unsere Dino-Freunde auf einer spannenden Reise durch das
+  Urzeitland, um ein verschwundenes Freundei zu finden. Auf dem Weg entdecken
+  sie Geheimnisse, überwinden kleine Hürden und lernen die Wunder ihrer Welt
+  kennen.
+cast:
+  - name: Pip
+    silhouette: Kleiner, runder Triceratops mit einem kurzen, breiten Schnabel und
+      einem dreieckigen Nackenschild. Keine Hörner sichtbar.
+    color: Hellgrün mit gelblichen Akzenten
+  - name: Flipp
+    silhouette: Eleganter Pteranodon mit einem langen, schlanken Schnabel und einem
+      markanten, flachen Kamm auf dem Kopf.
+    color: Himmelblau mit weißen Flügelunterseiten
+  - name: Rori
+    silhouette: Langer, schlanker Brachiosaurus-Hals und Kopf mit runden Augen und
+      einem sanften Ausdruck. Nur der Kopf und ein Teil des Halses sind
+      sichtbar.
+    color: Sanftes Orange-Braun mit beigen Flecken
+style:
+  art_direction: Weiche, abgerundete Formen und klare, freundliche Linien prägen
+    die leicht stilisierten Dinosaurier und ihre üppige, spielerische Umgebung.
+  palette:
+    - Dschungelgrün
+    - Himmelblau
+    - Sonnengelb
+    - Erdorange
+    - Steinbraun
+    - Blattrosa
+  mood: Fröhlich, Entdeckungsfreudig, Sanft
+beats:
+  - index: 1
+    scene: Pip lugt neugierig aus der unteren Ecke hervor, betrachtet ein kleines,
+      undefinierbares Funkeln am unteren Rand.
+  - index: 2
+    scene: Flipp fliegt nahe am oberen Rand, blickt besorgt auf ein zerstreutes Nest
+      aus Ästen und Blättern in der unteren Hälfte des Rahmens.
+  - index: 3
+    scene: Roris Kopf ragt vom rechten Rand herein und beobachtet Pip und Flipp, die
+      sich unten links an einem zerbrochenen Zweig beraten.
+  - index: 4
+    scene: Pip entdeckt einen kleinen, runden Fußabdruck am unteren Bildrand. Flipp
+      kreist vorsichtig über ihm.
+  - index: 5
+    scene: Roris Hals streckt sich vom linken Rand und stupst Pip sanft in Richtung
+      eines Pfades, der von winzigen Fußspuren am unteren Rand markiert ist.
+  - index: 6
+    scene: Flipp gleitet über die vom oberen Rand hereinragenden, üppigen
+      Dschungelblätter, während Pips Schwanz in das Laub am unteren rechten Rand
+      verschwindet.
+  - index: 7
+    scene: Pips Augen schauen schelmisch hinter einem großen Farnblatt in der
+      unteren linken Ecke hervor.
+  - index: 8
+    scene: Flipp schwebt nahe einer oberen Ecke, sein Kopf ist geneigt, als würde er
+      auf ein leises Rascheln im Busch unten rechts lauschen.
+  - index: 9
+    scene: Roris sanftes Gesicht beobachtet einen freundlichen Käfer, der an einer
+      Ranke am linken Rand entlang krabbelt.
+  - index: 10
+    scene: Pip folgt einer schwachen Beeren-Spur am unteren Rand, sein Blick ist
+      voller Hoffnung.
+  - index: 11
+    scene: Flipp saust an einer Reihe überlappender Blätter vom oberen Rand vorbei.
+      Pips Kopf taucht aus einem Blätterhaufen unten links auf.
+  - index: 12
+    scene: Roris Nase schnüffelt an einer Reihe skurriler Pilze, die am rechten Rand
+      wachsen.
+  - index: 13
+    scene: Pip ist von großen, freundlichen Blüten umgeben, die vom unteren und
+      linken Rand in den Rahmen ragen, und sieht neugierig aus.
+  - index: 14
+    scene: Flipp fliegt anmutig um eine summende Biene nahe einer oberen Ecke und
+      weist den Weg.
+  - index: 15
+    scene: Roris Auge beobachtet eine winzige Eidechse, die einen Baumstamm am
+      linken Rand hinaufklettert.
+  - index: 16
+    scene: Pip tritt vorsichtig über moosbewachsene Steine, die einen Pfad am
+      unteren Rand bilden.
+  - index: 17
+    scene: Flipp fängt einen Sonnenstrahl oben rechts ein und wirft einen
+      spielerischen Schatten auf ein Blatt unten links.
+  - index: 18
+    scene: Roris langer Hals streckt sich nach einem Beerenbündel in der oberen
+      linken Ecke.
+  - index: 19
+    scene: Pip jagt verspielt einen flatternden Schmetterling über den unteren Rand.
+  - index: 20
+    scene: Flipp sitzt auf einem tiefen Ast oben rechts und beobachtet Pip, der
+      unter einem großen Blatt unten links ruht.
+  - index: 21
+    scene: Roris Kopf blickt über einen Rand aus sich windendem Flussrohr am unteren
+      Rand.
+  - index: 22
+    scene: Pip setzt vorsichtig einen Fuß auf einen Trittstein unten links. Flipp
+      schwebt darüber.
+  - index: 23
+    scene: Flipp taucht eine Flügelspitze in einen Seerosen-Teich, der den linken
+      Rand einnimmt.
+  - index: 24
+    scene: Roris sanftes Auge beobachtet einen kleinen Frosch, der auf einem
+      Seerosenblatt unten rechts sitzt.
+  - index: 25
+    scene: Pip betritt zögernd eine Brücke aus verschlungenen Lianen, die sich über
+      den unteren Rand erstreckt.
+  - index: 26
+    scene: Flipp fliegt voraus, umgeben von einem kleinen 'Funkeln', das den Weg
+      über einen dunklen Wasserpfad am oberen Rand weist.
+  - index: 27
+    scene: Roris Kopf lugt vom linken Rand ins Wasser und beobachtet kleine Fische,
+      die vorbeischwimmen.
+  - index: 28
+    scene: Pips Fuß hinterlässt einen niedlichen Fußabdruck in einer schlammigen
+      Pfütze unten in der Mitte.
+  - index: 29
+    scene: Flipp streckt einen Flügel zu einer kleinen Insel aus Schilf oben rechts
+      aus, um die Richtung anzuzeigen.
+  - index: 30
+    scene: Pip und Rori blicken glücklich auf, als Flipp auf einem trockenen Stück
+      Land unten rechts landet.
+  - index: 31
+    scene: Roris Kopf lugt vorsichtig in eine felsige Öffnung am linken Rand.
+  - index: 32
+    scene: Flipp fliegt auf winzige, funkelnde Kristalle zu, die in die obere rechte
+      Höhlenwand eingebettet sind.
+  - index: 33
+    scene: Pips Ohren sind gespitzt, er lauscht einem Echo, das aus einer kleinen
+      Höhlenöffnung unten links kommt.
+  - index: 34
+    scene: Roris Hals krümmt sich sanft um einen gewundenen Höhlenpfad, der den
+      rechten Rand hinaufführt.
+  - index: 35
+    scene: Pip klettert vorsichtig über kleine, runde Stufen, die in den Felsen
+      unten in der Mitte gehauen sind.
+  - index: 36
+    scene: Flipps Silhouette wird von einem sanften Glühen aus einer verborgenen
+      Felsspalte oben links beleuchtet.
+  - index: 37
+    scene: Rori beobachtet einen Wassertropfen, der von einem Stalaktiten oben in
+      der Mitte fällt.
+  - index: 38
+    scene: Pip folgt einer Spur winziger, leuchtender Moosflecken am unteren Rand.
+  - index: 39
+    scene: Flipp weicht anmutig einer winzigen, freundlichen Fledermaus aus, die
+      nahe oben rechts fliegt.
+  - index: 40
+    scene: Roris Kopf streckt sich aus einem Höhlenausgang am linken Rand und ist
+      von Sonnenlicht gebadet.
+  - index: 41
+    scene: Flipp schwebt triumphierend über einen zerklüfteten Gipfel, der den
+      oberen Rand bildet. Pip blickt von unten auf.
+  - index: 42
+    scene: Roris Kopf streckt sich zu einem kleinen, entfernten Nest, das oben
+      rechts sichtbar ist. Pip zeigt aufgeregt von unten links.
+  - index: 43
+    scene: Pip balanciert vorsichtig auf einem schmalen Felsvorsprung, der sich
+      unten rechts entlangzieht. Flipp beobachtet ihn aufmerksam von oben.
+  - index: 44
+    scene: Roris Nase stupst sanft einen rollenden Kieselstein in Richtung einer
+      schwer erreichbaren Stelle unten in der Mitte.
+  - index: 45
+    scene: Flipp entdeckt das Ei, teilweise hinter einem Felsen in der oberen linken
+      Ecke versteckt.
+  - index: 46
+    scene: Pip greift vorsichtig nach dem Ei, das gerade noch in der unteren rechten
+      Ecke sichtbar ist.
+  - index: 47
+    scene: Die drei Freunde hocken sich glücklich und erleichtert um das gefundene
+      Ei unten in der Mitte. Flipp fliegt eine Siegesrunde oben.
+  - index: 48
+    scene: Ein größerer, sanfter Brachiosaurus (das Elterntier des Eis) streckt
+      seinen Hals von oben links herein und stupst das Ei sanft an, während Pip,
+      Flipp und Rori von unten zusehen.
+  - index: 49
+    scene: "Die Freunde teilen einen Moment der Freude: Pip tanzt unten links, Flipp
+      macht einen glücklichen Sturzflug oben rechts und Rori lächelt vom rechten
+      Rand."
+  - index: 50
+    scene: Die Freunde gehen zufrieden einen Pfad entlang unten, Flipp fliegt voraus
+      oben links.
+  - index: 51
+    scene: Roris Kopf überblickt die vertraute Landschaft vom linken Rand, mit Pip,
+      der fröhlich unten trabt.
+  - index: 52
+    scene: Alle drei Freunde sind glücklich an ihrem Heimatnest unten in der Mitte
+      versammelt, umgeben von beruhigenden Blättern und Blumen. Flipp sitzt auf
+      einem Ast darüber.
+cover:
+  scene: Pip, Flipp und Rori stehen vor einem malerischen Dschungelpfad, bereit
+    für ihr Abenteuer. Pip blickt neugierig nach vorne, Flipp fliegt begeistert
+    über Roris Kopf hinweg, der sanft lächelt. Der obere Bereich des Covers ist
+    freier, nur mit ein paar schwebenden Blättern.
+  backColor: "#FFF8E1"

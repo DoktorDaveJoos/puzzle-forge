@@ -1,0 +1,27 @@
+meta:
+  title: "Dino-Labyrinthe: Ein prähistorisches Abenteuer"
+  subtitle: Spannende Wege und knifflige Rätsel für kleine Entdecker von 4 bis 6 Jahren
+  author: David Joos
+  language: de
+  isbn: ""
+  age_range: 4-6
+format:
+  trim_size: 8.5x11
+  bleed: true
+  paper_color: white
+  ink_type: bw
+theme: dinosaurs
+seed: 1083310183
+content:
+  - type: title-page
+  - type: instructions
+    text: |-
+      Finde den Weg vom Start (●) zum Ziel (★)!
+      Viel Spaß beim Rätseln!
+  - type: puzzle-section
+    engine: maze
+    count: 50
+    heading: Labyrinth
+  - type: solutions
+    layout: grid
+    heading: Lösungen
