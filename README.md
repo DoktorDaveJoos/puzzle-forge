@@ -4,7 +4,12 @@
 
 Puzzle Forge is a TypeScript CLI that algorithmically generates print-ready puzzle book PDFs for Amazon KDP. Every puzzle is procedurally generated and validated as solvable — no AI in the puzzle pipeline, no manual drawing, infinite unique outputs from a single config.
 
-AI (Google Gemini) is used only for the surrounding artwork: generating themed background illustrations, book metadata, and covers.
+AI powers the surrounding artwork via a split pipeline:
+
+- **Google Gemini 2.5 Flash** — writes a "story bible" per theme: title, subtitle, 1–3 named protagonists (with form + color descriptions separated), shared art direction, and N sequential story beats that unfold across the book.
+- **OpenAI gpt-image-1** — renders the cover (full color, cast present) and every interior border page (B&W line art, coloring-book style, scaled so characters live in a 12–15% border strip and never overlap the puzzle).
+
+One bible drives every image prompt, so cover and interior feel like the same universe.
 
 ## Features
 
@@ -19,7 +24,11 @@ AI (Google Gemini) is used only for the surrounding artwork: generating themed b
 
 - Node.js 20+
 - pnpm 10+
-- `GOOGLE_API_KEY` environment variable (only needed for the `create` command and AI-driven generators) — get one at https://aistudio.google.com/apikey
+- For the `create` command (AI-driven generation):
+  - `GOOGLE_API_KEY` — text generation via Gemini 2.5 Flash. Get one at https://aistudio.google.com/apikey
+  - `OPENAI_API_KEY` — image generation via gpt-image-1. Get one at https://platform.openai.com/api-keys. Your OpenAI organization must be verified to use gpt-image-1 (one-time step at https://platform.openai.com/settings/organization/general).
+
+The `build` command needs neither key — it only renders YAML configs and existing theme artwork into PDFs.
 
 ## Install
 
@@ -37,12 +46,15 @@ pnpm dev build books/mazes-kids-4-6.yaml
 
 The output PDF lands in `output/`.
 
-Or generate a complete themed book from scratch (theme art + config + interior + cover):
+Or generate a complete themed book from scratch (story bible + theme art + config + interior + cover):
 
 ```bash
 export GOOGLE_API_KEY=...
+export OPENAI_API_KEY=...
 pnpm dev create --theme dinosaurs --age 4-6 --count 50
 ```
+
+A `--count 50` book runs ~52 gpt-image-1 calls at ~$0.19 each, so roughly **$10 per book**. A short 10-puzzle test is ~$2.50 and takes ~2–3 minutes wall clock.
 
 ## CLI
 
@@ -62,6 +74,9 @@ Common flags:
 - `-o, --output <dir>` — output directory (default `output`)
 - `--seed <n>` — override the master seed
 - `--age <range>` — `4-6` \| `6-8` \| `8-12`
+- `--count <n>` — number of puzzles (for `create`; default 50)
+- `--background-count <n>` — number of story beats/background images (for `create`; defaults to `--count + 2` so title page, instructions, and every puzzle page get a unique beat)
+- `--force` — overwrite existing story bible, theme artwork, config, and output
 
 ## Project Layout
 
@@ -88,15 +103,32 @@ puzzle-forge/
 
 ## How It Works
 
+The `create` command runs a five-step pipeline:
+
 ```
-YAML book config
-  → Zod validation
-  → For each puzzle section:
-      engine.generate() → engine.validate() → retry-on-failure
-      composer.compose(puzzleSvg, theme) → themed page SVG
-  → HTML document with @page CSS for trim/bleed
-  → Puppeteer page.pdf() → KDP-ready PDF
+1. Pre-flight story bible   (Gemini 2.5 Flash → themes/<slug>/story.yaml)
+     title, subtitle, premise, cast (silhouette + color), art direction,
+     N ordered beats (one per page in the story arc), cover scene + backColor
+
+2. Theme artwork            (OpenAI gpt-image-1 → themes/<slug>/backgrounds/*.png)
+     N border-frame illustrations, one per beat, resized to 2550×3300
+     (300 DPI for 8.5×11") and binarized to pure B&W line art.
+
+3. Book config              (from bible → books/<slug>.yaml)
+     title/subtitle/author + content list; validated via Zod.
+
+4. Interior PDF             (Puppeteer)
+     For each puzzle section: engine.generate() → engine.validate() →
+     composer.compose(puzzleSvg, themeBackground) → themed page SVG.
+     Pages are cycled through beats in order, so the child walks through
+     the adventure as they turn pages.
+
+5. Cover PDF                (OpenAI gpt-image-1 → output/<slug>-cover.pdf)
+     Full-color front with the bible's cast in their color story, spine,
+     back cover with bible.cover.backColor.
 ```
+
+Caching: each step checks if its artifact already exists on disk and skips if so. Pass `--force` to regenerate from scratch.
 
 The puzzle SVG layer is sacred — themes add borders, corners, and background art around it, never over it. All randomness flows from the master `seed` in the config through a seeded PRNG (`src/utils/random.ts`); `Math.random()` is banned.
 
@@ -149,9 +181,13 @@ Engines must call their own `validate()` before returning a puzzle, and regenera
 
 ## Themes
 
-Each theme is a folder under `themes/<slug>/` with a `manifest.yaml` describing assets (borders, corners, decorations, background images, colors, fonts, word lists). The `minimal` theme is the fallback with no decoration; `dinosaurs` ships with 20 AI-generated background illustrations.
+Each theme is a folder under `themes/<slug>/`:
 
-Generate new theme artwork via `puzzle-forge create --theme <slug>` or `scripts/generate-theme.ts`.
+- `story.yaml` — the pre-flight story bible (title, cast, style, beats, cover scene). Gemini-generated; hand-editable before re-running `create` without `--force` if you want to tweak character descriptions.
+- `manifest.yaml` — cutout geometry and ordered list of background PNGs.
+- `backgrounds/NN.png` — one image per beat, in story order.
+
+The `minimal` theme is the fallback with no decoration; themed packs are generated on-demand via `puzzle-forge create --theme <slug>`.
 
 ## KDP Compliance
 
