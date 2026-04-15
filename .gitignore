@@ -1,5 +1,46 @@
+# Dependencies
 node_modules/
+.pnpm-store/
+
+# Build output
 dist/
+*.tsbuildinfo
+
+# Generated artifacts
 output/
 *.pdf
+
+# Test artifacts
+coverage/
+.vitest/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
 .DS_Store
+Thumbs.db
+
+# Agent / tooling scratch
+.claude/
+.superpowers/
+
+# Temp
+tmp/
+temp/
