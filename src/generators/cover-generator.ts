@@ -1,7 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import type { GoogleGenAI } from '@google/genai';
 import puppeteer from 'puppeteer';
 import { createRequire } from 'module';
 import { dirname, resolve } from 'path';
@@ -286,7 +285,7 @@ async function renderCoverPdf(html: string, dims: CoverDimensions, outputPath: s
 
 // ─── Main Export ────────────────────────────────────────────────────────────
 
-export async function generateCover(ai: GoogleGenAI, options: CoverGeneratorOptions): Promise<string> {
+export async function generateCover(options: CoverGeneratorOptions): Promise<string> {
   const { config, bible, outputPath, force } = options;
 
   if (fs.existsSync(outputPath) && !force) {
@@ -303,7 +302,7 @@ export async function generateCover(ai: GoogleGenAI, options: CoverGeneratorOpti
   console.log(`\ud83c\udfa8 Back cover color: ${backColor}`);
 
   console.log(`\ud83d\uddbc\ufe0f  Generating front cover art...`);
-  const coverArt = await generateImage(ai, buildCoverPrompt(bible));
+  const coverArt = await generateImage(buildCoverPrompt(bible));
   const coverArtPath = path.join(os.tmpdir(), `puzzle-forge-cover-${Date.now()}.png`);
   fs.writeFileSync(coverArtPath, coverArt);
   console.log(`\u2705 Cover art generated`);

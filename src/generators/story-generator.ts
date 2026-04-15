@@ -34,11 +34,13 @@ in "silhouette" will cause the illustrator to render the character as a solid bl
 6. "beats": EXACTLY {count} beats, indexed 1..{count}. Each beat is ONE scene description for a \
 BORDER illustration on that page. Beats form a single continuous adventure (beginning → journey → \
 climax → home) — page N+1 must feel like the next moment after page N. The same cast from step 4 \
-appears throughout. Each "scene" describes what appears in the OUTER BORDER ZONES (top edge, bottom \
-edge, left edge, right edge, and the four corners) — never the center. The center will be covered \
-by an opaque maze puzzle, so anything described as "in the middle" or "in the center" is wasted. \
-Each beat MUST place at least one named cast member visibly in the border zones (not just \
-decorative foliage or empty scenery). No scary elements. No text inside illustrations.
+appears throughout. Each "scene" describes what appears in a NARROW 12–15% border strip along the \
+outer edges (top, bottom, left, right, and the four corners) — never the central 75% × 80% of the \
+page, which will be covered by the puzzle. Describe characters as SMALL AND DELICATE: a peeking \
+head from a corner, a crouched dino at the bottom-left, a flying Ptero near a top corner — not \
+large creatures sprawling across the page. Each beat MUST place at least one named cast member \
+visibly in the border strip (not just decorative foliage). No scary elements. No text inside \
+illustrations.
 7. "cover": a front-cover "scene" showing the cast ready for the adventure (eye-catching, leaves \
 upper 25% cleaner for title text overlay), plus a "backColor" — a pastel hex color (lightness > 70%) \
 that complements the palette, for the back cover background behind dark text.

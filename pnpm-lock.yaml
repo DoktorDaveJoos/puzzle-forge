@@ -8,15 +8,24 @@ importers:
 
   .:
     dependencies:
+      '@google/genai':
+        specifier: ^1.50.0
+        version: 1.50.0
       commander:
         specifier: ^14.0.3
         version: 14.0.3
+      openai:
+        specifier: ^6.34.0
+        version: 6.34.0(ws@8.20.0)(zod@4.3.6)
       puppeteer:
         specifier: ^24.40.0
         version: 24.40.0(typescript@6.0.2)
       seedrandom:
         specifier: ^3.0.5
         version: 3.0.5
+      sharp:
+        specifier: ^0.34.5
+        version: 0.34.5
       yaml:
         specifier: ^2.8.3
         version: 2.8.3
@@ -33,18 +42,12 @@ importers:
       '@fontsource/nunito':
         specifier: ^5.2.7
         version: 5.2.7
-      '@google/genai':
-        specifier: ^1.50.0
-        version: 1.50.0
       '@types/node':
         specifier: ^25.5.0
         version: 25.5.0
       '@types/sharp':
         specifier: ^0.32.0
         version: 0.32.0
-      sharp:
-        specifier: ^0.34.5
-        version: 0.34.5
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(postcss@8.5.8)(tsx@4.21.0)(typescript@6.0.2)(yaml@2.8.3)
@@ -1249,6 +1252,18 @@ packages:
 
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
+
+  openai@6.34.0:
+    resolution: {integrity: sha512-yEr2jdGf4tVFYG6ohmr3pF6VJuveP0EA/sS8TBx+4Eq5NT10alu5zg2dmxMXMgqpihRDQlFGpRt2XwsGj+Fyxw==}
+    hasBin: true
+    peerDependencies:
+      ws: ^8.18.0
+      zod: ^3.25 || ^4.0
+    peerDependenciesMeta:
+      ws:
+        optional: true
+      zod:
+        optional: true
 
   p-retry@4.6.2:
     resolution: {integrity: sha512-312Id396EbJdvRONlngUx0NydfrIQ5lsYu0znKVUzVvArzEIt08V1qhtyESbGVd1FGX7UKtiFp5uwKZdM8wIuQ==}
@@ -2577,6 +2592,11 @@ snapshots:
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
+
+  openai@6.34.0(ws@8.20.0)(zod@4.3.6):
+    optionalDependencies:
+      ws: 8.20.0
+      zod: 4.3.6
 
   p-retry@4.6.2:
     dependencies:

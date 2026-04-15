@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { GoogleGenAI } from '@google/genai';
 import sharp from 'sharp';
 import { humanizeSlug } from '../utils/strings.js';
 import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
@@ -18,15 +17,20 @@ const IMAGE_PROMPT_PREAMBLE = `Children's coloring book page — decorative bord
 Black ink line art on white paper. Bold, clean, smooth outlines, high contrast, thick outlines. \
 No shading, no gradients, no color, no gray. No text, no letters, no numbers.
 
-Layout — IMPORTANT: This image is a frame for a maze puzzle. After you draw it, an OPAQUE rectangular \
-puzzle illustration roughly 60% wide and 60% tall will be PASTED OVER THE CENTER of your image. \
-Anything you draw in the center will be COMPLETELY HIDDEN behind that puzzle and INVISIBLE in the \
-final book. So:
-  • The center rectangle must be PURE WHITE — no lines, no elements, no decoration.
-  • EVERY character, prop, and decoration MUST live in the outer border zones: the top strip, the \
-bottom strip, the left strip, the right strip, and the four corners.
-  • The borders are the only visible canvas; treat them as where the whole illustration happens. \
-Make them rich, full, and warmly framing the empty center.`;
+Layout — IMPORTANT: This image is a frame for a maze puzzle. After you draw it, an OPAQUE puzzle \
+illustration 75% wide by 80% tall will be PASTED OVER THE CENTER of your image. Anything you draw \
+inside that center zone will be COMPLETELY HIDDEN in the final book.
+  • Keep a generous PURE WHITE safety zone covering the central 75% × 80% of the page — no lines, \
+no elements, no decoration anywhere inside it.
+  • EVERY character, prop, and decoration must live in a NARROW 12–15% border strip along the top, \
+bottom, left, right, and the four corners.
+  • Draw characters SMALL AND DELICATE: each character or prop should be no larger than ~15% of \
+the page height. Many small, finely drawn elements at the borders look better than a few large \
+ones that overflow toward the center.
+  • DO NOT draw large characters that sprawl into the middle half of the page — they will be \
+hidden by the puzzle. If a scene implies a big creature, draw just its head peeking in from a corner.
+  • The border is the only visible canvas. Make it rich with small, fine details that frame the \
+empty center; do not let any single element dominate.`;
 
 const IMAGE_PROMPT_SUFFIX = `Professional coloring book quality with clear lines easy to color in. \
 Big expressive eyes, rounded shapes, fun details, kid-friendly.`;
@@ -50,7 +54,7 @@ ${formatCastSilhouettes(bible)}
 
 Art direction: ${bible.style.art_direction}
 
-Scene for this page (place EVERY character and detail in the outer border zones, never in the center): ${scene}
+Scene for this page (place every character small and delicate inside the narrow 12–15% outer border strip; the central 75% × 80% must stay pure white): ${scene}
 
 ${IMAGE_PROMPT_SUFFIX}
 
@@ -88,7 +92,6 @@ ${filesList}
 }
 
 async function renderBeat(
-  ai: GoogleGenAI,
   bible: StoryBible,
   bgDir: string,
   beat: StoryBible['beats'][number],
@@ -103,7 +106,7 @@ async function renderBeat(
   );
 
   try {
-    const raw = await generateImage(ai, buildImagePrompt(bible, beat.scene));
+    const raw = await generateImage(buildImagePrompt(bible, beat.scene));
     const processed = await postProcess(raw);
     fs.writeFileSync(filepath, processed);
     console.log(`\u2705 [${beat.index}/${total}] saved`);
@@ -131,7 +134,7 @@ async function renderInPool<T, R>(
   return results;
 }
 
-export async function generateTheme(ai: GoogleGenAI, options: ThemeGeneratorOptions): Promise<string> {
+export async function generateTheme(options: ThemeGeneratorOptions): Promise<string> {
   const { bible, force } = options;
   const slug = bible.theme;
   const themesDir = options.themesDir ?? path.join(process.cwd(), 'themes');
@@ -155,7 +158,7 @@ export async function generateTheme(ai: GoogleGenAI, options: ThemeGeneratorOpti
 
   const total = bible.beats.length;
   const results = await renderInPool(bible.beats, IMAGE_CONCURRENCY, beat =>
-    renderBeat(ai, bible, bgDir, beat, total),
+    renderBeat(bible, bgDir, beat, total),
   );
 
   const successfulFiles = results

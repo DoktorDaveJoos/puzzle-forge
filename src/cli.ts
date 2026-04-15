@@ -177,7 +177,7 @@ program
       if (existsSync(themeManifest) && !opts.force) {
         console.log(`\ud83c\udfa8 Theme "${slug}" backgrounds already exist, skipping generation`);
       } else {
-        await generateTheme(ai, { bible, force: opts.force });
+        await generateTheme({ bible, force: opts.force });
       }
 
       const booksDir = resolve('books');
@@ -199,7 +199,7 @@ program
 
       console.log(`\n\ud83c\udfa8 Generating cover...\n`);
       const coverPath = resolve(absOutput, `${slug}-cover.pdf`);
-      await generateCover(ai, { config, bible, outputPath: coverPath, force: opts.force });
+      await generateCover({ config, bible, outputPath: coverPath, force: opts.force });
 
       const bookPdf = resolve(absOutput, `${slug}-s${config.seed ?? seed}.pdf`);
       console.log(`\n${'='.repeat(60)}`);
