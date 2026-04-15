@@ -14,20 +14,24 @@ import { KDP_TRIM_SIZES, BLEED } from '../src/pdf/kdp-specs.js';
 const args = process.argv.slice(2);
 
 function printUsage(): void {
-  console.log('Usage: npx tsx scripts/generate-cover.ts <book.yaml> [--force]');
+  console.log('Usage: npx tsx scripts/generate-cover.ts <book.yaml> --theme <topic> [--force]');
   console.log('');
   console.log('Options:');
-  console.log('  --force   Overwrite existing cover PDF');
+  console.log('  --theme <topic>   Theme/topic for the cover art (e.g., dinosaurs, space, ocean)');
+  console.log('  --force           Overwrite existing cover PDF');
   process.exit(1);
 }
 
-function parseArgs(): { yamlPath: string; force: boolean } {
+function parseArgs(): { yamlPath: string; theme: string; force: boolean } {
   const positional: string[] = [];
   let force = false;
+  let theme = '';
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--force') {
       force = true;
+    } else if (args[i] === '--theme') {
+      theme = args[++i] || '';
     } else if (args[i].startsWith('-')) {
       console.error(`❌ Unknown flag: ${args[i]}`);
       printUsage();
@@ -36,11 +40,11 @@ function parseArgs(): { yamlPath: string; force: boolean } {
     }
   }
 
-  if (positional.length !== 1) {
+  if (positional.length !== 1 || !theme) {
     printUsage();
   }
 
-  return { yamlPath: positional[0], force };
+  return { yamlPath: positional[0], theme, force };
 }
 
 // ─── Config & Page Count ─────────────────────────────────────────────────────
@@ -121,9 +125,9 @@ Leave space in the upper portion for the title text overlay.
 
 Output ONLY valid JSON: {"scene": "...", "backColor": "#..."}`;
 
-async function generateScene(ai: GoogleGenAI, config: BookConfig): Promise<CoverScene> {
+async function generateScene(ai: GoogleGenAI, theme: string, config: BookConfig): Promise<CoverScene> {
   const prompt = SCENE_PROMPT
-    .replaceAll('{theme}', config.theme)
+    .replaceAll('{theme}', theme)
     .replaceAll('{age_range}', config.meta.age_range)
     .replaceAll('{title}', config.meta.title);
 
@@ -390,7 +394,7 @@ async function renderCoverPdf(html: string, dims: CoverDimensions, outputPath: s
 // ─── Main ────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
-  const { yamlPath, force } = parseArgs();
+  const { yamlPath, theme, force } = parseArgs();
 
   const apiKey = process.env.GOOGLE_API_KEY;
   if (!apiKey) {
@@ -418,8 +422,8 @@ async function main(): Promise<void> {
   const ai = new GoogleGenAI({ apiKey });
 
   // Step 1: Generate scene description + back color
-  console.log(`🎨 Generating cover scene...`);
-  const { scene, backColor } = await generateScene(ai, config);
+  console.log(`🎨 Generating cover scene for theme: ${theme}`);
+  const { scene, backColor } = await generateScene(ai, theme, config);
   console.log(`✅ Scene: ${scene.slice(0, 80)}...`);
   console.log(`🎨 Back cover color: ${backColor}`);
 
