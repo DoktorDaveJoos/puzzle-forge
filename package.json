@@ -18,9 +18,11 @@
   "license": "ISC",
   "packageManager": "pnpm@10.30.0",
   "dependencies": {
+    "@google/genai": "^1.50.0",
     "commander": "^14.0.3",
     "puppeteer": "^24.40.0",
     "seedrandom": "^3.0.5",
+    "sharp": "^0.34.5",
     "yaml": "^2.8.3",
     "zod": "^4.3.6"
   },
@@ -28,10 +30,8 @@
     "@fontsource/fredoka-one": "^5.2.5",
     "@fontsource/jetbrains-mono": "^5.2.8",
     "@fontsource/nunito": "^5.2.7",
-    "@google/genai": "^1.50.0",
     "@types/node": "^25.5.0",
     "@types/sharp": "^0.32.0",
-    "sharp": "^0.34.5",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0",
     "typescript": "^6.0.2",

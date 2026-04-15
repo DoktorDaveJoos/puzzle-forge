@@ -1,0 +1,227 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import type { GoogleGenAI } from '@google/genai';
+import sharp from 'sharp';
+import { humanizeSlug, sleep } from '../utils/strings.js';
+
+// ─── Types ──────────────────────────────────────────────────────────────────
+
+export interface ThemeGeneratorOptions {
+  slug: string;
+  count: number;
+  force: boolean;
+  themesDir?: string;
+}
+
+// ─── Constants ──────────────────────────────────────────────────────────────
+
+const STORY_PROMPT = `You are a beloved children's book illustrator designing decorative page \
+borders about "{theme}" for a children's activity book (ages 4-8). \
+The illustrations should have positive vibes, friendly characters, and a happy tone.
+
+Create exactly {count} scene descriptions for decorative BORDER illustrations. \
+Each border frames a large empty rectangle in the center of the page (where a puzzle will go). \
+Each scene must be visually distinct — vary the characters, elements, and composition.
+
+For each scene, describe what characters and elements appear AROUND THE EDGES of the page: \
+top border, bottom border, left side, right side, and corners. The center must stay empty. \
+Think of it like a picture frame made of cute characters and scenery.
+
+Example format: "Top: two friendly dinosaurs peeking down from behind clouds. \
+Bottom: flowers and small dinosaurs playing in grass. Left: tall palm tree with a bird. \
+Right: volcano with butterflies. The center is completely empty."
+
+No scary elements, no text in the illustrations.
+
+Return a JSON array of strings, one per scene.`;
+
+const IMAGE_PROMPT_PREFIX = `Children's coloring book page — decorative border frame illustration. \
+Black ink line art on white paper. Bold, clean, smooth outlines, high contrast, thick outlines. \
+No shading, no gradients, no color, no gray. No text, no letters, no numbers.
+
+Layout: BORDER FRAME — all illustrations arranged around the outer edges of the page. \
+The large center area is COMPLETELY EMPTY white space. \
+CRITICAL: The center rectangle must contain absolutely nothing — no lines, no elements, pure white.
+
+`;
+
+const IMAGE_PROMPT_SUFFIX = `
+
+Style: cute friendly cartoon characters for children ages 4-8, big expressive eyes, \
+rounded shapes, fun details. Professional coloring book quality with clear lines easy to color in.`;
+
+const MAX_RETRIES = 3;
+const RETRY_DELAY_MS = 2000;
+
+// ─── Validation ─────────────────────────────────────────────────────────────
+
+function validateSlug(slug: string): void {
+  if (!/^[a-z0-9-]+$/.test(slug)) {
+    throw new Error('Theme slug must be lowercase alphanumeric with hyphens only');
+  }
+}
+
+// ─── Story Generation ───────────────────────────────────────────────────────
+
+async function generateStory(ai: GoogleGenAI, theme: string, count: number): Promise<string[]> {
+  const prompt = STORY_PROMPT
+    .replace('{theme}', humanizeSlug(theme))
+    .replace('{count}', String(count));
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents: prompt,
+    config: {
+      temperature: 1.0,
+      responseMimeType: 'application/json',
+    },
+  });
+
+  const text = response.text?.trim();
+  if (!text) throw new Error('Story generation returned empty response');
+
+  const scenes: unknown = JSON.parse(text);
+  if (!Array.isArray(scenes) || scenes.length === 0) {
+    throw new Error('Story generation returned empty or non-array JSON');
+  }
+
+  return scenes.map(String);
+}
+
+// ─── Image Generation ───────────────────────────────────────────────────────
+
+async function generateImage(ai: GoogleGenAI, sceneDescription: string): Promise<Buffer | null> {
+  const prompt = IMAGE_PROMPT_PREFIX + sceneDescription + IMAGE_PROMPT_SUFFIX;
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      const response = await ai.models.generateImages({
+        model: 'imagen-4.0-ultra-generate-001',
+        prompt,
+        config: {
+          numberOfImages: 1,
+          aspectRatio: '3:4',
+          imageSize: '2K',
+        },
+      });
+
+      const imageBytes = response.generatedImages?.[0]?.image?.imageBytes;
+      if (!imageBytes) throw new Error('No image data in response');
+
+      return Buffer.from(imageBytes, 'base64');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt < MAX_RETRIES) {
+        console.log(`\u26a0\ufe0f  Attempt ${attempt}/${MAX_RETRIES} failed: ${msg}. Retrying...`);
+        await sleep(RETRY_DELAY_MS);
+      } else {
+        console.error(`\u274c Failed after ${MAX_RETRIES} attempts: ${msg}`);
+        return null;
+      }
+    }
+  }
+
+  return null;
+}
+
+// ─── Post-Processing ────────────────────────────────────────────────────────
+
+async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
+  return sharp(imageBuffer)
+    .grayscale()
+    .threshold(230)
+    .png()
+    .toBuffer();
+}
+
+// ─── Manifest Writing ───────────────────────────────────────────────────────
+
+function writeManifest(themeDir: string, slug: string, files: string[]): void {
+  const name = humanizeSlug(slug);
+  const filesList = files.map(f => `    - ${f}`).join('\n');
+
+  const manifest = `name: ${name}
+slug: ${slug}
+assets: {}
+backgrounds:
+  cutout:
+    x: 20
+    y: 15
+    width: 60
+    height: 60
+  files:
+${filesList}
+`;
+
+  fs.writeFileSync(path.join(themeDir, 'manifest.yaml'), manifest);
+}
+
+// ─── Main Export ────────────────────────────────────────────────────────────
+
+export async function generateTheme(ai: GoogleGenAI, options: ThemeGeneratorOptions): Promise<string> {
+  const { slug, count, force } = options;
+  const themesDir = options.themesDir ?? path.join(process.cwd(), 'themes');
+
+  validateSlug(slug);
+
+  const themeDir = path.join(themesDir, slug);
+  if (fs.existsSync(themeDir) && !force) {
+    throw new Error(`Theme directory already exists: ${themeDir}. Use --force to overwrite.`);
+  }
+
+  console.log(`\ud83c\udfa8 Theme: ${slug} (${count} images)`);
+
+  // Step 1: Generate story
+  console.log(`\ud83d\udcd6 Generating story with ${count} scenes...`);
+  const scenes = await generateStory(ai, slug, count);
+  console.log(`\u2705 Story generated!`);
+
+  for (let i = 0; i < scenes.length; i++) {
+    console.log(`   ${i + 1}. ${scenes[i].slice(0, 80)}${scenes[i].length > 80 ? '...' : ''}`);
+  }
+
+  // Step 2: Generate images
+  const bgDir = path.join(themeDir, 'backgrounds');
+  if (force) {
+    fs.rmSync(themeDir, { recursive: true, force: true });
+  }
+  fs.mkdirSync(bgDir, { recursive: true });
+
+  const successfulFiles: string[] = [];
+  let failures = 0;
+
+  for (let i = 0; i < scenes.length; i++) {
+    const idx = String(i + 1).padStart(2, '0');
+    const filename = `${idx}.png`;
+    const filepath = path.join(bgDir, filename);
+
+    console.log(`\ud83d\uddbc\ufe0f  Generating image ${i + 1}/${scenes.length}: ${scenes[i].slice(0, 60)}...`);
+
+    const rawBuffer = await generateImage(ai, scenes[i]);
+    if (rawBuffer) {
+      const processed = await postProcess(rawBuffer);
+      fs.writeFileSync(filepath, processed);
+      successfulFiles.push(`backgrounds/${filename}`);
+      console.log(`\u2705 Image ${i + 1}/${scenes.length} saved`);
+    } else {
+      failures++;
+    }
+  }
+
+  if (successfulFiles.length === 0) {
+    fs.rmSync(themeDir, { recursive: true });
+    throw new Error('No images were generated successfully');
+  }
+
+  // Step 3: Write manifest
+  console.log(`\ud83d\udcdd Writing manifest.yaml`);
+  writeManifest(themeDir, slug, successfulFiles);
+
+  if (failures > 0) {
+    console.log(`\u26a0\ufe0f  Theme pack complete: themes/${slug}/ (${successfulFiles.length}/${scenes.length} images, ${failures} failed)`);
+  } else {
+    console.log(`\u2705 Theme pack complete: themes/${slug}/ (${successfulFiles.length} images)`);
+  }
+
+  return themeDir;
+}
