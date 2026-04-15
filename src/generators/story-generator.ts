@@ -3,13 +3,16 @@ import { parse, stringify } from 'yaml';
 import type { GoogleGenAI } from '@google/genai';
 import { StoryBibleSchema, type StoryBible } from '../schemas/story-bible.js';
 import type { AgeRange } from '../schemas/book-config.js';
-import { humanizeSlug } from '../utils/strings.js';
+import { humanizeSlug, sleep } from '../utils/strings.js';
 
 export interface StoryBibleOptions {
   slug: string;
   ageRange: AgeRange;
   beatCount: number;
 }
+
+const MAX_BIBLE_ATTEMPTS = 3;
+const BIBLE_RETRY_DELAY_MS = 1500;
 
 const BIBLE_PROMPT = `You are the creative director for a German-language children's puzzle activity book \
 about "{theme}" for ages {age_range}. The book has {count} puzzle pages, each decorated with a \
@@ -20,17 +23,22 @@ Design the complete vision for this book as a single cohesive story bible. Produ
 1. "title" (German, under 60 chars): catchy book title mentioning Labyrinthe and the theme.
 2. "subtitle" (German, under 80 chars): mentions the target age range.
 3. "premise" (German, 1-2 sentences): the kid-friendly adventure arc in a nutshell.
-4. "cast": 1-3 named protagonists who appear throughout the whole book. For each: a "name" and a \
-"description" detailing species/type, distinctive physical traits (color, shape, size, accessories) \
-and personality. Descriptions must be specific enough that an illustrator draws them the same every time.
+4. "cast": 1-3 named protagonists who appear throughout the whole book. For each: a "name", a \
+"silhouette" describing ONLY form (species, body shape, anatomy, distinctive accessories like hats \
+or glasses) — NEVER mention colors here, not even color words like "dark", "pale", or "bright" — \
+and a separate "color" describing the character's color story (used only for the cover). \
+Splitting form from color is critical: the interior is a black-ink coloring book and any color word \
+in "silhouette" will cause the illustrator to render the character as a solid black blob.
 5. "style": shared visual direction — "art_direction" (one sentence: shapes, line quality, character design), \
 "palette" (3-6 color words), "mood" (1-3 words).
 6. "beats": EXACTLY {count} beats, indexed 1..{count}. Each beat is ONE scene description for a \
 BORDER illustration on that page. Beats form a single continuous adventure (beginning → journey → \
 climax → home) — page N+1 must feel like the next moment after page N. The same cast from step 4 \
-appears throughout. Each "scene" describes what goes around the edges (top, bottom, left, right, \
-corners); the center must remain completely empty for the puzzle. No scary elements. No text inside \
-illustrations.
+appears throughout. Each "scene" describes what appears in the OUTER BORDER ZONES (top edge, bottom \
+edge, left edge, right edge, and the four corners) — never the center. The center will be covered \
+by an opaque maze puzzle, so anything described as "in the middle" or "in the center" is wasted. \
+Each beat MUST place at least one named cast member visibly in the border zones (not just \
+decorative foliage or empty scenery). No scary elements. No text inside illustrations.
 7. "cover": a front-cover "scene" showing the cast ready for the adventure (eye-catching, leaves \
 upper 25% cleaner for title text overlay), plus a "backColor" — a pastel hex color (lightness > 70%) \
 that complements the palette, for the back cover background behind dark text.
@@ -40,7 +48,7 @@ Return strict JSON matching exactly this shape:
   "title": string,
   "subtitle": string,
   "premise": string,
-  "cast": [{"name": string, "description": string}],
+  "cast": [{"name": string, "silhouette": string, "color": string}],
   "style": {"art_direction": string, "palette": [string], "mood": string},
   "beats": [{"index": number, "scene": string}],
   "cover": {"scene": string, "backColor": "#rrggbb"}
@@ -59,30 +67,46 @@ export async function generateStoryBible(
     .replaceAll('{age_range}', ageRange)
     .replaceAll('{count}', String(beatCount));
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: {
-      temperature: 1.0,
-      responseMimeType: 'application/json',
-    },
-  });
+  let lastErr: unknown;
+  for (let attempt = 1; attempt <= MAX_BIBLE_ATTEMPTS; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: {
+          temperature: 1.0,
+          responseMimeType: 'application/json',
+        },
+      });
 
-  const text = response.text?.trim();
-  if (!text) throw new Error('Story bible generation returned empty response');
+      const text = response.text?.trim();
+      if (!text) throw new Error('Story bible generation returned empty response');
 
-  const raw = JSON.parse(text) as unknown;
-  const withEnvelope = { theme: slug, age_range: ageRange, ...(raw as object) };
+      const raw = JSON.parse(text) as unknown;
+      const withEnvelope = { theme: slug, age_range: ageRange, ...(raw as object) };
+      const bible = StoryBibleSchema.parse(withEnvelope);
 
-  const bible = StoryBibleSchema.parse(withEnvelope);
+      if (bible.beats.length !== beatCount) {
+        throw new Error(
+          `Story bible returned ${bible.beats.length} beats, expected ${beatCount}`,
+        );
+      }
 
-  if (bible.beats.length !== beatCount) {
-    throw new Error(
-      `Story bible returned ${bible.beats.length} beats, expected ${beatCount}`,
-    );
+      return bible;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < MAX_BIBLE_ATTEMPTS) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.log(
+          `\u26a0\ufe0f  Bible attempt ${attempt}/${MAX_BIBLE_ATTEMPTS} failed: ${msg.slice(0, 80)}. Retrying...`,
+        );
+        await sleep(BIBLE_RETRY_DELAY_MS);
+      }
+    }
   }
 
-  return bible;
+  const msg = lastErr instanceof Error ? lastErr.message : String(lastErr);
+  throw new Error(`Story bible generation failed after ${MAX_BIBLE_ATTEMPTS} attempts: ${msg}`);
 }
 
 export function writeStoryBible(bible: StoryBible, path: string): void {

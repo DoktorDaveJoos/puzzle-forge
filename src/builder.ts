@@ -44,6 +44,20 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
   const cutout = manifest.backgrounds?.cutout;
   let bgPageIndex = 0;
 
+  if (bgFiles) {
+    const bgPagesNeeded = content.reduce((n, item) => {
+      if (item.type === 'title-page') return n + 1;
+      if (item.type === 'instructions') return n + 1;
+      if (item.type === 'puzzle-section') return n + item.count;
+      return n;
+    }, 0);
+    if (bgFiles.length < bgPagesNeeded) {
+      console.warn(
+        `\u26a0\ufe0f  Theme has ${bgFiles.length} backgrounds but ${bgPagesNeeded} pages need one — beats will repeat.`,
+      );
+    }
+  }
+
   function nextBackground(): BackgroundInfo | undefined {
     if (!bgFiles || !cutout) return undefined;
     const bg: BackgroundInfo = {

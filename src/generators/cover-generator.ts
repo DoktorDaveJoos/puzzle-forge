@@ -6,7 +6,7 @@ import puppeteer from 'puppeteer';
 import { createRequire } from 'module';
 import { dirname, resolve } from 'path';
 import type { BookConfig } from '../schemas/book-config.js';
-import { formatCast, type StoryBible } from '../schemas/story-bible.js';
+import { formatCastFull, type StoryBible } from '../schemas/story-bible.js';
 import { KDP_TRIM_SIZES, BLEED } from '../pdf/kdp-specs.js';
 import { generateImage } from './image-client.js';
 
@@ -82,8 +82,8 @@ function getCoverDimensions(config: BookConfig, pageCount: number): CoverDimensi
 function buildCoverPrompt(bible: StoryBible): string {
   return `${IMAGE_PROMPT_PREAMBLE}
 
-Recurring characters (must match the interior book illustrations):
-${formatCast(bible)}
+Recurring characters (must match the interior book illustrations in form, with these colors on the cover):
+${formatCastFull(bible)}
 
 Art direction: ${bible.style.art_direction}
 Color palette: ${bible.style.palette.join(', ')}

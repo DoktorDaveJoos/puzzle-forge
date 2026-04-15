@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { GoogleGenAI } from '@google/genai';
 import sharp from 'sharp';
 import { humanizeSlug } from '../utils/strings.js';
-import { formatCast, type StoryBible } from '../schemas/story-bible.js';
+import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
 import { generateImage } from './image-client.js';
 
 export interface ThemeGeneratorOptions {
@@ -18,12 +18,23 @@ const IMAGE_PROMPT_PREAMBLE = `Children's coloring book page — decorative bord
 Black ink line art on white paper. Bold, clean, smooth outlines, high contrast, thick outlines. \
 No shading, no gradients, no color, no gray. No text, no letters, no numbers.
 
-Layout: BORDER FRAME — all illustrations arranged around the outer edges of the page. \
-The large center area is COMPLETELY EMPTY white space. \
-CRITICAL: The center rectangle must contain absolutely nothing — no lines, no elements, pure white.`;
+Layout — IMPORTANT: This image is a frame for a maze puzzle. After you draw it, an OPAQUE rectangular \
+puzzle illustration roughly 60% wide and 60% tall will be PASTED OVER THE CENTER of your image. \
+Anything you draw in the center will be COMPLETELY HIDDEN behind that puzzle and INVISIBLE in the \
+final book. So:
+  • The center rectangle must be PURE WHITE — no lines, no elements, no decoration.
+  • EVERY character, prop, and decoration MUST live in the outer border zones: the top strip, the \
+bottom strip, the left strip, the right strip, and the four corners.
+  • The borders are the only visible canvas; treat them as where the whole illustration happens. \
+Make them rich, full, and warmly framing the empty center.`;
 
 const IMAGE_PROMPT_SUFFIX = `Professional coloring book quality with clear lines easy to color in. \
 Big expressive eyes, rounded shapes, fun details, kid-friendly.`;
+
+const FINAL_CONSTRAINT = `FINAL CONSTRAINT: All characters and elements must be drawn as HOLLOW BLACK \
+OUTLINES on PURE WHITE. NEVER fill character bodies with black or gray. NO silhouettes. Each character \
+has a WHITE INTERIOR ready for a child to color in. Ignore any color words elsewhere in this prompt — \
+interior is strictly black ink line art on white paper.`;
 
 function validateSlug(slug: string): void {
   if (!/^[a-z0-9-]+$/.test(slug)) {
@@ -34,22 +45,25 @@ function validateSlug(slug: string): void {
 function buildImagePrompt(bible: StoryBible, scene: string): string {
   return `${IMAGE_PROMPT_PREAMBLE}
 
-Recurring characters (must appear visually consistent across every page):
-${formatCast(bible)}
+Recurring characters (form only, drawn as hollow outlines):
+${formatCastSilhouettes(bible)}
 
 Art direction: ${bible.style.art_direction}
-Mood: ${bible.style.mood}
 
-Scene for this page (border only, center empty): ${scene}
+Scene for this page (place EVERY character and detail in the outer border zones, never in the center): ${scene}
 
-${IMAGE_PROMPT_SUFFIX}`;
+${IMAGE_PROMPT_SUFFIX}
+
+${FINAL_CONSTRAINT}`;
 }
 
 async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
+  // 8.5×11" at 300 DPI; resize first so threshold cuts a smooth lanczos grayscale
   return sharp(imageBuffer)
+    .resize(2550, 3300, { kernel: 'lanczos3', fit: 'fill' })
     .grayscale()
     .threshold(230)
-    .png()
+    .png({ compressionLevel: 9 })
     .toBuffer();
 }
 

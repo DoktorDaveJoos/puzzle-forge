@@ -124,7 +124,7 @@ program
   .option('--seed <n>', 'Master seed (random if omitted)')
   .option(
     '--background-count <n>',
-    'Number of theme background images (defaults to --count so each page gets a unique beat)',
+    'Number of theme background images (defaults to --count + 2 so the title page, instructions page, and every puzzle page each get a unique beat)',
   )
   .option('--force', 'Overwrite existing story/theme/config/output', false)
   .option('-o, --output <dir>', 'Output directory', 'output')
@@ -163,7 +163,7 @@ program
         console.log(`\ud83d\udcd6 Story bible "${storyPath}" already exists, loading`);
         bible = loadStoryBible(storyPath);
       } else {
-        const beatCount = opts.backgroundCount ? parseInt(opts.backgroundCount, 10) : puzzleCount;
+        const beatCount = opts.backgroundCount ? parseInt(opts.backgroundCount, 10) : puzzleCount + 2;
         console.log(`\ud83d\udcd6 Generating story bible (${beatCount} beats)...`);
         bible = await generateStoryBible(ai, { slug, ageRange, beatCount });
         mkdirSync(themeDir, { recursive: true });

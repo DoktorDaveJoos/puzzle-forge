@@ -9,8 +9,16 @@ function makeValid(overrides: Partial<StoryBible> = {}): unknown {
     subtitle: 'Rätsel für kleine Entdecker von 4 bis 6 Jahren',
     premise: 'Rex und Trixie erkunden das Urzeit-Tal.',
     cast: [
-      { name: 'Rex', description: 'A small cheerful T-Rex with pale green skin and big eyes.' },
-      { name: 'Trixie', description: 'A curious triceratops with pink frills.' },
+      {
+        name: 'Rex',
+        silhouette: 'Small cheerful T-Rex with rounded body, short arms, big expressive eyes, tiny explorer hat.',
+        color: 'Pale green skin, cream belly, brown hat.',
+      },
+      {
+        name: 'Trixie',
+        silhouette: 'Curious triceratops with three frills around the face and a stocky body.',
+        color: 'Dusty pink frills, soft tan body.',
+      },
     ],
     style: {
       art_direction: 'Soft rounded cartoon, thick outlines, big expressive eyes.',
@@ -54,11 +62,29 @@ describe('StoryBibleSchema', () => {
     const result = StoryBibleSchema.safeParse(
       makeValid({
         cast: [
-          { name: 'A', description: 'a' },
-          { name: 'B', description: 'b' },
-          { name: 'C', description: 'c' },
-          { name: 'D', description: 'd' },
+          { name: 'A', silhouette: 'a', color: 'a' },
+          { name: 'B', silhouette: 'b', color: 'b' },
+          { name: 'C', silhouette: 'c', color: 'c' },
+          { name: 'D', silhouette: 'd', color: 'd' },
         ],
+      }),
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects cast missing silhouette field', () => {
+    const result = StoryBibleSchema.safeParse(
+      makeValid({
+        cast: [{ name: 'Rex', color: 'green' } as never],
+      }),
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it('rejects cast missing color field', () => {
+    const result = StoryBibleSchema.safeParse(
+      makeValid({
+        cast: [{ name: 'Rex', silhouette: 'small T-Rex' } as never],
       }),
     );
     expect(result.success).toBe(false);

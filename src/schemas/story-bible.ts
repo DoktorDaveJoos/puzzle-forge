@@ -3,7 +3,8 @@ import { AgeRangeSchema } from './book-config.js';
 
 const CastMemberSchema = z.object({
   name: z.string().min(1),
-  description: z.string().min(1),
+  silhouette: z.string().min(1),
+  color: z.string().min(1),
 });
 
 const StyleSchema = z.object({
@@ -37,6 +38,12 @@ export const StoryBibleSchema = z.object({
 export type StoryBible = z.infer<typeof StoryBibleSchema>;
 export type CastMember = z.infer<typeof CastMemberSchema>;
 
-export function formatCast(bible: StoryBible): string {
-  return bible.cast.map(c => `- ${c.name}: ${c.description}`).join('\n');
+export function formatCastSilhouettes(bible: StoryBible): string {
+  return bible.cast.map(c => `- ${c.name}: ${c.silhouette}`).join('\n');
+}
+
+export function formatCastFull(bible: StoryBible): string {
+  return bible.cast
+    .map(c => `- ${c.name}: ${c.silhouette} — colors: ${c.color}`)
+    .join('\n');
 }
