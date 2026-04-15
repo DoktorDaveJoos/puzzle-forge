@@ -1,0 +1,36 @@
+meta:
+  title: Mixed Smoke Test
+  subtitle: Engines end-to-end
+  author: David
+  language: de
+  age_range: 6-8
+format:
+  trim_size: 8.5x11
+  bleed: true
+  paper_color: white
+  ink_type: bw
+theme: minimal
+seed: 42
+content:
+  - type: title-page
+  - type: instructions
+    text: Teste alle Engines!
+  - type: puzzle-section
+    engine: maze
+    count: 2
+    heading: Labyrinth
+  - type: puzzle-section
+    engine: sudoku
+    count: 2
+    heading: Sudoku
+  - type: puzzle-section
+    engine: connect-dots
+    count: 2
+    heading: Punkt zu Punkt
+  - type: puzzle-section
+    engine: picross
+    count: 2
+    heading: Pixelbild
+  - type: solutions
+    layout: grid
+    heading: Lösungen

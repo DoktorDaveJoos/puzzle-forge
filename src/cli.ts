@@ -13,6 +13,9 @@ import { resolve } from 'path';
 
 // Register engines
 import './engines/maze.js';
+import './engines/sudoku.js';
+import './engines/connect-dots.js';
+import './engines/picross.js';
 
 const program = new Command();
 
