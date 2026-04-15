@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { generateMazeGrid, solveMaze, shortenDeadEnds } from '../../src/engines/maze.js';
+import { generateMazeGrid, solveMaze, shortenDeadEnds, mazeEngine } from '../../src/engines/maze.js';
 import { SeededRNG } from '../../src/utils/random.js';
 
 describe('Maze grid generation', () => {
@@ -126,5 +126,46 @@ describe('Dead-end shortening', () => {
     shortenDeadEnds(cells, 8, 8, 3, new SeededRNG(42));
     const path = solveMaze(cells, { x: 0, y: 0 }, { x: 7, y: 7 });
     expect(path).not.toBeNull();
+  });
+});
+
+describe('mazeEngine option validation', () => {
+  it('throws a clear error when options is malformed', () => {
+    const rng = new SeededRNG(1);
+    expect(() =>
+      mazeEngine.generate({
+        ageRange: '4-6',
+        rng,
+        options: { width: 'huge' as unknown as number },
+      }),
+    ).toThrow(/width/i);
+  });
+
+  it('throws when width or height is not positive', () => {
+    const rng = new SeededRNG(1);
+    expect(() =>
+      mazeEngine.generate({ ageRange: '4-6', rng, options: { width: 0 } }),
+    ).toThrow();
+    expect(() =>
+      mazeEngine.generate({ ageRange: '4-6', rng, options: { height: -3 } }),
+    ).toThrow();
+  });
+
+  it('accepts undefined options and falls back to defaults', () => {
+    const rng = new SeededRNG(1);
+    const puzzle = mazeEngine.generate({ ageRange: '4-6', rng });
+    expect(puzzle.metadata.width).toBe(8);
+    expect(puzzle.metadata.height).toBe(8);
+  });
+
+  it('accepts a valid explicit width and height', () => {
+    const rng = new SeededRNG(1);
+    const puzzle = mazeEngine.generate({
+      ageRange: '6-8',
+      rng,
+      options: { width: 12, height: 12 },
+    });
+    expect(puzzle.metadata.width).toBe(12);
+    expect(puzzle.metadata.height).toBe(12);
   });
 });

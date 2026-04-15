@@ -1,6 +1,7 @@
 import { getPageDimensions, type TrimSize } from '../pdf/kdp-specs.js';
 import { getContentArea } from './layout.js';
 import { getString } from '../i18n/strings.js';
+import type { Language } from '../schemas/book-config.js';
 import type { Cutout } from '../schemas/theme-manifest.js';
 
 export interface BackgroundInfo {
@@ -12,7 +13,7 @@ interface BasePageParams {
   trimSize: TrimSize;
   hasBleed: boolean;
   totalPageCount: number;
-  language: string;
+  language: Language;
   pageNumber: number;
   background?: BackgroundInfo;
 }

@@ -1,8 +1,20 @@
+import { z } from 'zod';
 import type { PuzzleEngine, PuzzleConfig, GeneratedPuzzle } from './engine.interface.js';
 import type { AgeRange } from '../schemas/book-config.js';
 import type { SeededRNG } from '../utils/random.js';
 import { svgLine, svgCircle, svgStar, svgDoc } from '../utils/svg-helpers.js';
 import { registerEngine } from './registry.js';
+import { parseEngineOptions } from './engine-options.js';
+
+// ─── Options schema ───────────────────────────────────────────────────────────
+
+const MazeOptionsSchema = z.object({
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  maxDeadEndDepth: z.number().int().positive().nullable().optional(),
+});
+
+type MazeOptions = z.infer<typeof MazeOptionsSchema>;
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -349,13 +361,12 @@ export const mazeEngine: PuzzleEngine = {
   generate(config: PuzzleConfig): GeneratedPuzzle {
     const { ageRange, rng } = config;
     const defaults = AGE_DEFAULTS[ageRange];
+    const options: MazeOptions = parseEngineOptions('maze', MazeOptionsSchema, config.options);
 
-    const width = (config.options?.width as number | undefined) ?? defaults.width;
-    const height = (config.options?.height as number | undefined) ?? defaults.height;
+    const width = options.width ?? defaults.width;
+    const height = options.height ?? defaults.height;
     const maxDeadEndDepth =
-      (config.options?.maxDeadEndDepth as number | null | undefined) !== undefined
-        ? (config.options.maxDeadEndDepth as number | null)
-        : defaults.maxDeadEndDepth;
+      options.maxDeadEndDepth !== undefined ? options.maxDeadEndDepth : defaults.maxDeadEndDepth;
 
     let cells: MazeCell[][] | null = null;
     let solutionPath: Point[] | null = null;

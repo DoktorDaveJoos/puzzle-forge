@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { stringify } from 'yaml';
-import { BookConfigSchema, type BookConfig } from '../schemas/book-config.js';
+import { BookConfigSchema, type BookConfig, type Language, type AgeRange } from '../schemas/book-config.js';
 import type { StoryBible } from '../schemas/story-bible.js';
 
 export interface ConfigGeneratorOptions {
@@ -8,16 +8,34 @@ export interface ConfigGeneratorOptions {
   puzzleCount: number;
   seed: number;
   author?: string;
+  language?: Language;
 }
 
-const INSTRUCTIONS: Record<string, string> = {
-  '4-6': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim R\u00e4tseln!',
-  '6-8': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim R\u00e4tseln!',
-  '8-12': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim Knobeln!',
+const INSTRUCTIONS: Record<Language, Record<AgeRange, string>> = {
+  de: {
+    '4-6': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim R\u00e4tseln!',
+    '6-8': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim R\u00e4tseln!',
+    '8-12': 'Finde den Weg vom Start (\u25cf) zum Ziel (\u2605)!\nViel Spa\u00df beim Knobeln!',
+  },
+  en: {
+    '4-6': 'Find the path from Start (\u25cf) to Finish (\u2605)!\nHave fun solving!',
+    '6-8': 'Find the path from Start (\u25cf) to Finish (\u2605)!\nHave fun solving!',
+    '8-12': 'Find the path from Start (\u25cf) to Finish (\u2605)!\nHave fun puzzling!',
+  },
+};
+
+const MAZE_HEADING: Record<Language, string> = {
+  de: 'Labyrinth',
+  en: 'Maze',
+};
+
+const SOLUTIONS_HEADING: Record<Language, string> = {
+  de: 'L\u00f6sungen',
+  en: 'Solutions',
 };
 
 export function generateBookConfig(options: ConfigGeneratorOptions): BookConfig {
-  const { bible, puzzleCount, seed, author = 'David' } = options;
+  const { bible, puzzleCount, seed, author = 'David', language = 'de' } = options;
 
   console.log(`\ud83d\udcdd Building book config from story bible...`);
   console.log(`\u2705 Title: ${bible.title}`);
@@ -28,7 +46,7 @@ export function generateBookConfig(options: ConfigGeneratorOptions): BookConfig 
       title: bible.title,
       subtitle: bible.subtitle,
       author,
-      language: 'de',
+      language,
       isbn: '',
       age_range: bible.age_range,
     },
@@ -44,18 +62,18 @@ export function generateBookConfig(options: ConfigGeneratorOptions): BookConfig 
       { type: 'title-page' },
       {
         type: 'instructions',
-        text: INSTRUCTIONS[bible.age_range] ?? INSTRUCTIONS['4-6'],
+        text: INSTRUCTIONS[language][bible.age_range],
       },
       {
         type: 'puzzle-section',
         engine: 'maze',
         count: puzzleCount,
-        heading: 'Labyrinth',
+        heading: MAZE_HEADING[language],
       },
       {
         type: 'solutions',
         layout: 'grid',
-        heading: 'L\u00f6sungen',
+        heading: SOLUTIONS_HEADING[language],
       },
     ],
   };

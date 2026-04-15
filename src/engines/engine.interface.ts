@@ -1,5 +1,6 @@
 import type { AgeRange } from '../schemas/book-config.js';
 import type { SeededRNG } from '../utils/random.js';
+import type { SolutionLayout } from '../solutions/solution-page.js';
 
 export interface PuzzleConfig {
   ageRange: AgeRange;
@@ -14,6 +15,7 @@ export interface GeneratedPuzzle {
   metadata: {
     ageRange: AgeRange;
     seed: number;
+    solutionLayout?: SolutionLayout;
     [key: string]: unknown;
   };
 }

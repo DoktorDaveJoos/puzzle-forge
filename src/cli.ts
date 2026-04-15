@@ -1,7 +1,7 @@
 import { Command } from 'commander';
 import { buildBook, loadConfig } from './builder.js';
 import { getAvailableEngines, getEngine } from './engines/registry.js';
-import { AgeRangeSchema, type BookConfig } from './schemas/book-config.js';
+import { AgeRangeSchema, LanguageSchema, type BookConfig } from './schemas/book-config.js';
 import {
   editionSlug,
   resolveVersion,
@@ -178,6 +178,7 @@ program
   .description('Create a complete puzzle book: story bible + theme + config + PDF + cover')
   .requiredOption('--theme <slug>', 'Theme slug (e.g., dinos, space, ocean)')
   .option('--age <range>', 'Target age range', '4-6')
+  .option('--language <lang>', 'Book language: de | en', 'de')
   .option('--count <n>', 'Number of puzzles', '50')
   .option('--seed <n>', 'Master seed (random if omitted)')
   .option(
@@ -190,6 +191,7 @@ program
   .action(async (opts: {
     theme: string;
     age: string;
+    language: string;
     count: string;
     seed?: string;
     backgroundCount?: string;
@@ -208,6 +210,7 @@ program
 
       const slug = opts.theme;
       const ageRange = AgeRangeSchema.parse(opts.age);
+      const language = LanguageSchema.parse(opts.language);
       const puzzleCount = parseInt(opts.count, 10);
       const seed = opts.seed ? parseInt(opts.seed, 10) : Math.floor(Math.random() * 2147483647);
       const absOutput = resolve(opts.output);
@@ -225,7 +228,7 @@ program
       } else {
         const beatCount = opts.backgroundCount ? parseInt(opts.backgroundCount, 10) : puzzleCount + 2;
         console.log(`\ud83d\udcd6 Generating story bible (${beatCount} beats)...`);
-        bible = await generateStoryBible(ai, { slug, ageRange, beatCount });
+        bible = await generateStoryBible(ai, { slug, ageRange, beatCount, language });
         mkdirSync(themeDir, { recursive: true });
         writeStoryBible(bible, storyPath);
         console.log(`\u2705 Story bible saved to: ${storyPath}`);
@@ -249,7 +252,7 @@ program
         console.log(`\ud83d\udcc4 Config "${configPath}" already exists, loading`);
         config = loadConfig(configPath);
       } else {
-        config = generateBookConfig({ bible, puzzleCount, seed });
+        config = generateBookConfig({ bible, puzzleCount, seed, language });
         writeBookConfig(config, configPath);
       }
 

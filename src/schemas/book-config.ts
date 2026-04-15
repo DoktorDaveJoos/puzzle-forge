@@ -3,13 +3,16 @@ import { z } from 'zod';
 export const AgeRangeSchema = z.enum(['4-6', '6-8', '8-12']);
 export type AgeRange = z.infer<typeof AgeRangeSchema>;
 
+export const LanguageSchema = z.enum(['de', 'en']);
+export type Language = z.infer<typeof LanguageSchema>;
+
 const TrimSizeSchema = z.enum(['5x8', '5.25x8', '5.5x8.5', '6x9', '7x10', '8x10', '8.5x11']);
 
 const MetaSchema = z.object({
   title: z.string().min(1),
   subtitle: z.string().optional().default(''),
   author: z.string().min(1),
-  language: z.string().default('de'),
+  language: LanguageSchema.default('de'),
   isbn: z.string().optional().default(''),
   age_range: AgeRangeSchema,
 });

@@ -6,7 +6,7 @@ describe('SVG Composer', () => {
     trimSize: '8.5x11' as const,
     hasBleed: true,
     totalPageCount: 100,
-    language: 'de',
+    language: 'de' as const,
   };
 
   it('composePuzzlePage wraps puzzle SVG with heading and page number', () => {

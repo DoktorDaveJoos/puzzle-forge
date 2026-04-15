@@ -181,7 +181,11 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
           }),
         );
 
-        allSolutions.push({ svg: puzzle.solutionSvg, puzzleNumber: globalPuzzleIndex });
+        allSolutions.push({
+          svg: puzzle.solutionSvg,
+          puzzleNumber: globalPuzzleIndex,
+          layout: puzzle.metadata.solutionLayout,
+        });
         globalPuzzleIndex += 1;
       }
 
@@ -201,9 +205,9 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
             totalPageCount,
             language: meta.language,
             pageNumber,
-            cols: SOLUTION_COLS,
-            rows: SOLUTION_ROWS,
-            cells: batch.map(entry => ({
+            cols: batch.cols,
+            rows: batch.rows,
+            cells: batch.entries.map(entry => ({
               puzzleNumber: entry.puzzleNumber,
               solutionSvg: entry.svg,
             })),

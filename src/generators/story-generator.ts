@@ -2,27 +2,33 @@ import fs from 'node:fs';
 import { parse, stringify } from 'yaml';
 import type { GoogleGenAI } from '@google/genai';
 import { StoryBibleSchema, type StoryBible } from '../schemas/story-bible.js';
-import type { AgeRange } from '../schemas/book-config.js';
+import type { AgeRange, Language } from '../schemas/book-config.js';
 import { humanizeSlug, sleep } from '../utils/strings.js';
 
 export interface StoryBibleOptions {
   slug: string;
   ageRange: AgeRange;
   beatCount: number;
+  language?: Language;
 }
 
 const MAX_BIBLE_ATTEMPTS = 3;
 const BIBLE_RETRY_DELAY_MS = 1500;
 
-const BIBLE_PROMPT = `You are the creative director for a German-language children's puzzle activity book \
+const LANGUAGE_LABELS: Record<Language, { adjective: string; mazeWord: string }> = {
+  de: { adjective: 'German', mazeWord: 'Labyrinthe' },
+  en: { adjective: 'English', mazeWord: 'Mazes' },
+};
+
+const BIBLE_PROMPT = `You are the creative director for a {lang_adjective}-language children's puzzle activity book \
 about "{theme}" for ages {age_range}. The book has {count} puzzle pages, each decorated with a \
 border-frame illustration that leaves a large empty center for the puzzle.
 
 Design the complete vision for this book as a single cohesive story bible. Produce:
 
-1. "title" (German, under 60 chars): catchy book title mentioning Labyrinthe and the theme.
-2. "subtitle" (German, under 80 chars): mentions the target age range.
-3. "premise" (German, 1-2 sentences): the kid-friendly adventure arc in a nutshell.
+1. "title" ({lang_adjective}, under 60 chars): catchy book title mentioning {maze_word} and the theme.
+2. "subtitle" ({lang_adjective}, under 80 chars): mentions the target age range.
+3. "premise" ({lang_adjective}, 1-2 sentences): the kid-friendly adventure arc in a nutshell.
 4. "cast": 1-3 named protagonists who appear throughout the whole book. For each: a "name", a \
 "silhouette" describing ONLY form (species, body shape, anatomy, distinctive accessories like hats \
 or glasses) — NEVER mention colors here, not even color words like "dark", "pale", or "bright" — \
@@ -62,12 +68,15 @@ export async function generateStoryBible(
   ai: GoogleGenAI,
   options: StoryBibleOptions,
 ): Promise<StoryBible> {
-  const { slug, ageRange, beatCount } = options;
+  const { slug, ageRange, beatCount, language = 'de' } = options;
+  const labels = LANGUAGE_LABELS[language];
 
   const prompt = BIBLE_PROMPT
     .replaceAll('{theme}', humanizeSlug(slug))
     .replaceAll('{age_range}', ageRange)
-    .replaceAll('{count}', String(beatCount));
+    .replaceAll('{count}', String(beatCount))
+    .replaceAll('{lang_adjective}', labels.adjective)
+    .replaceAll('{maze_word}', labels.mazeWord);
 
   let lastErr: unknown;
   for (let attempt = 1; attempt <= MAX_BIBLE_ATTEMPTS; attempt++) {

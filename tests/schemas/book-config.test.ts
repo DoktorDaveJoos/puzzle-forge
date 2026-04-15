@@ -67,6 +67,30 @@ describe('BookConfig schema', () => {
     expect(result.success).toBe(false);
   });
 
+  it('accepts both de and en as language', () => {
+    const de = structuredClone(validConfig);
+    (de.meta as Record<string, unknown>).language = 'de';
+    expect(BookConfigSchema.safeParse(de).success).toBe(true);
+
+    const en = structuredClone(validConfig);
+    (en.meta as Record<string, unknown>).language = 'en';
+    expect(BookConfigSchema.safeParse(en).success).toBe(true);
+  });
+
+  it('rejects unsupported languages', () => {
+    const invalid = structuredClone(validConfig);
+    (invalid.meta as Record<string, unknown>).language = 'fr';
+    expect(BookConfigSchema.safeParse(invalid).success).toBe(false);
+  });
+
+  it('defaults language to de when omitted', () => {
+    const noLang = structuredClone(validConfig);
+    delete (noLang.meta as Record<string, unknown>).language;
+    const result = BookConfigSchema.safeParse(noLang);
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.meta.language).toBe('de');
+  });
+
   it('accepts puzzle-section with explicit options', () => {
     const config = structuredClone(validConfig);
     const section = config.content.find(c => c.type === 'puzzle-section');
