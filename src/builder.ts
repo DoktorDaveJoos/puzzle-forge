@@ -232,27 +232,35 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
 
 // ─── buildBook ────────────────────────────────────────────────────────────────
 
-export async function buildBook(yamlPath: string, outputDir: string): Promise<void> {
+export interface BuildBookResult {
+  seed: number;
+  config: BookConfig;
+}
+
+// Builds the interior PDF at the exact path the caller specifies. Resolving
+// the destination (edition folder, version subfolder, etc.) is the caller's
+// responsibility — this function just renders.
+export async function buildBook(yamlPath: string, outputPdfPath: string): Promise<BuildBookResult> {
   console.log(`📖 Loading config from: ${yamlPath}`);
   const config = loadConfig(yamlPath);
 
   const seed = config.seed ?? Math.floor(Math.random() * 2147483647);
-  const baseName = yamlPath.replace(/\\/g, '/').split('/').pop()!.replace(/\.ya?ml$/i, '');
-  const outputPath = `${outputDir}/${baseName}-s${seed}.pdf`;
+  const resolvedConfig = { ...config, seed };
 
   console.log(`🧩 Assembling pages...`);
-  const pages = await assemblePages({ ...config, seed });
+  const pages = await assemblePages(resolvedConfig);
 
   console.log(`📄 Building HTML document...`);
   const html = buildHtmlDocument(config.format.trim_size, config.format.bleed, pages);
 
-  console.log(`🖨️  Rendering PDF to: ${outputPath}`);
+  console.log(`🖨️  Rendering PDF to: ${outputPdfPath}`);
   await renderPdf({
     trimSize: config.format.trim_size,
     hasBleed: config.format.bleed,
     html,
-    outputPath,
+    outputPath: outputPdfPath,
   });
 
-  console.log(`✅ Done! PDF saved to: ${outputPath}`);
+  console.log(`✅ Done! PDF saved to: ${outputPdfPath}`);
+  return { seed, config: resolvedConfig };
 }

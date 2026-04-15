@@ -76,7 +76,8 @@ Common flags:
 - `--age <range>` — `4-6` \| `6-8` \| `8-12`
 - `--count <n>` — number of puzzles (for `create`; default 50)
 - `--background-count <n>` — number of story beats/background images (for `create`; defaults to `--count + 2` so title page, instructions, and every puzzle page get a unique beat)
-- `--force` — overwrite existing story bible, theme artwork, config, and output
+- `--as <vN>` — pin a specific output version (e.g. `v3`) instead of auto-incrementing (for `build` and `create`)
+- `--force` — overwrite existing story bible, theme artwork, config, and any pinned `--as` version
 
 ## Project Layout
 
@@ -97,9 +98,31 @@ puzzle-forge/
 ├── themes/                   # Theme asset folders (manifest.yaml + artwork)
 ├── books/                    # Book definition YAML files
 ├── scripts/                  # Standalone generators (theme, cover)
-├── output/                   # Generated PDFs (gitignored)
+├── output/                   # Generated books (gitignored)
 └── tests/
 ```
+
+## Output Layout
+
+Each build lands in an **edition folder** named after the book's identifying dimensions, with versioned subfolders inside so you can iterate without overwriting earlier runs:
+
+```
+output/
+└── dinosaurs_age4-6_50maze/       # edition = theme_age_counts
+    ├── latest -> v2               # symlink to newest version
+    ├── v1/
+    │   ├── interior.pdf
+    │   ├── cover.pdf
+    │   └── run.json               # seed, git SHA, createdAt, config snapshot
+    └── v2/
+        ├── interior.pdf
+        ├── cover.pdf
+        └── run.json
+```
+
+- Edition slug = `<theme>_age<range>_<counts>`. Multi-engine books join sections with `+` (e.g. `space_age6-8_30maze+20wordsearch`).
+- `build` and `create` auto-increment to the next free `vN` on each run. Use `--as v3` to pin a specific version; add `--force` to overwrite it.
+- `run.json` captures the seed, commit SHA, and full config so any version is reproducible by re-running with the same inputs.
 
 ## How It Works
 
@@ -123,7 +146,7 @@ The `create` command runs a five-step pipeline:
      Pages are cycled through beats in order, so the child walks through
      the adventure as they turn pages.
 
-5. Cover PDF                (OpenAI gpt-image-1 → output/<slug>-cover.pdf)
+5. Cover PDF                (OpenAI gpt-image-1 → output/<edition>/<vN>/cover.pdf)
      Full-color front with the bible's cast in their color story, spine,
      back cover with bible.cover.backColor.
 ```
