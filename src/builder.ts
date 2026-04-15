@@ -38,7 +38,7 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
 
   const masterRng = new SeededRNG(seed);
 
-  // Load theme manifest and set up round-robin background assignment
+  // files[] is in beat order; cycle so the arc loops if pages exceed beats.
   const manifest = await loadThemeManifest(config.theme);
   const bgFiles = manifest.backgrounds?.files;
   const cutout = manifest.backgrounds?.cutout;

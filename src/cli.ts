@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { buildBook, loadConfig } from './builder.js';
 import { getAvailableEngines, getEngine } from './engines/registry.js';
+import { AgeRangeSchema } from './schemas/book-config.js';
 import { existsSync, mkdirSync, readdirSync } from 'fs';
 import { resolve } from 'path';
 
@@ -88,7 +89,7 @@ program
       const rng = new SeededRNG(seed);
       console.log(`🎲 Using seed: ${seed}`);
       const puzzle = engine.generate({
-        ageRange: opts.age as '4-6' | '6-8' | '8-12',
+        ageRange: AgeRangeSchema.parse(opts.age),
         rng,
       });
       const tmpPath = `/tmp/puzzle-forge-preview-${Date.now()}.svg`;
@@ -116,53 +117,71 @@ program
 
 program
   .command('create')
-  .description('Create a complete puzzle book: theme + config + PDF + cover')
+  .description('Create a complete puzzle book: story bible + theme + config + PDF + cover')
   .requiredOption('--theme <slug>', 'Theme slug (e.g., dinos, space, ocean)')
   .option('--age <range>', 'Target age range', '4-6')
   .option('--count <n>', 'Number of puzzles', '50')
   .option('--seed <n>', 'Master seed (random if omitted)')
-  .option('--background-count <n>', 'Number of theme background images', '20')
-  .option('--force', 'Overwrite existing theme/config/output', false)
+  .option(
+    '--background-count <n>',
+    'Number of theme background images (defaults to --count so each page gets a unique beat)',
+  )
+  .option('--force', 'Overwrite existing story/theme/config/output', false)
   .option('-o, --output <dir>', 'Output directory', 'output')
   .action(async (opts: {
     theme: string;
     age: string;
     count: string;
     seed?: string;
-    backgroundCount: string;
+    backgroundCount?: string;
     force: boolean;
     output: string;
   }) => {
     try {
       const { createAIClient } = await import('./generators/ai-client.js');
+      const { generateStoryBible, writeStoryBible, loadStoryBible } = await import(
+        './generators/story-generator.js'
+      );
       const { generateTheme } = await import('./generators/theme-generator.js');
       const { generateBookConfig, writeBookConfig } = await import('./generators/config-generator.js');
       const { generateCover } = await import('./generators/cover-generator.js');
 
       const slug = opts.theme;
-      const ageRange = opts.age as '4-6' | '6-8' | '8-12';
+      const ageRange = AgeRangeSchema.parse(opts.age);
       const puzzleCount = parseInt(opts.count, 10);
       const seed = opts.seed ? parseInt(opts.seed, 10) : Math.floor(Math.random() * 2147483647);
-      const backgroundCount = parseInt(opts.backgroundCount, 10);
       const absOutput = resolve(opts.output);
 
       console.log(`\n\ud83d\udcd6 Creating complete book with theme "${slug}"\n`);
 
-      // Step 0: Create AI client
       const ai = createAIClient();
 
-      // Step 1: Generate theme (if needed)
-      const themesDir = resolve('themes');
-      const themeManifest = resolve(themesDir, slug, 'manifest.yaml');
-      if (existsSync(themeManifest) && !opts.force) {
-        console.log(`\ud83c\udfa8 Theme "${slug}" already exists, skipping generation`);
+      const themeDir = resolve('themes', slug);
+      const storyPath = resolve(themeDir, 'story.yaml');
+      let bible;
+      if (existsSync(storyPath) && !opts.force) {
+        console.log(`\ud83d\udcd6 Story bible "${storyPath}" already exists, loading`);
+        bible = loadStoryBible(storyPath);
       } else {
-        await generateTheme(ai, { slug, count: backgroundCount, force: opts.force });
+        const beatCount = opts.backgroundCount ? parseInt(opts.backgroundCount, 10) : puzzleCount;
+        console.log(`\ud83d\udcd6 Generating story bible (${beatCount} beats)...`);
+        bible = await generateStoryBible(ai, { slug, ageRange, beatCount });
+        mkdirSync(themeDir, { recursive: true });
+        writeStoryBible(bible, storyPath);
+        console.log(`\u2705 Story bible saved to: ${storyPath}`);
+        console.log(`   Title: ${bible.title}`);
+        console.log(`   Cast: ${bible.cast.map(c => c.name).join(', ')}`);
       }
 
-      // Step 2: Generate book config (if needed)
+      const themeManifest = resolve(themeDir, 'manifest.yaml');
+      if (existsSync(themeManifest) && !opts.force) {
+        console.log(`\ud83c\udfa8 Theme "${slug}" backgrounds already exist, skipping generation`);
+      } else {
+        await generateTheme(ai, { bible, force: opts.force });
+      }
+
       const booksDir = resolve('books');
-      if (!existsSync(booksDir)) mkdirSync(booksDir, { recursive: true });
+      mkdirSync(booksDir, { recursive: true });
       const configPath = resolve(booksDir, `${slug}.yaml`);
       let config;
 
@@ -170,21 +189,18 @@ program
         console.log(`\ud83d\udcc4 Config "${configPath}" already exists, loading`);
         config = loadConfig(configPath);
       } else {
-        config = await generateBookConfig(ai, { slug, ageRange, puzzleCount, seed });
+        config = generateBookConfig({ bible, puzzleCount, seed });
         writeBookConfig(config, configPath);
       }
 
-      // Step 3: Build puzzle book PDF
       console.log(`\n\ud83d\udcd6 Building puzzle book...\n`);
-      if (!existsSync(absOutput)) mkdirSync(absOutput, { recursive: true });
+      mkdirSync(absOutput, { recursive: true });
       await buildBook(configPath, absOutput);
 
-      // Step 4: Generate cover PDF
       console.log(`\n\ud83c\udfa8 Generating cover...\n`);
       const coverPath = resolve(absOutput, `${slug}-cover.pdf`);
-      await generateCover(ai, { config, theme: slug, outputPath: coverPath, force: opts.force });
+      await generateCover(ai, { config, bible, outputPath: coverPath, force: opts.force });
 
-      // Step 5: Summary
       const bookPdf = resolve(absOutput, `${slug}-s${config.seed ?? seed}.pdf`);
       console.log(`\n${'='.repeat(60)}`);
       console.log(`\u2705 Book creation complete!`);
@@ -192,6 +208,7 @@ program
       console.log(`\ud83d\udcd6 Book PDF:  ${bookPdf}`);
       console.log(`\ud83c\udfa8 Cover PDF: ${coverPath}`);
       console.log(`\ud83d\udcc4 Config:    ${configPath}`);
+      console.log(`\ud83d\udcd6 Story:     ${storyPath}`);
       console.log(`\ud83c\udfad Theme:     themes/${slug}/`);
       console.log(`${'='.repeat(60)}`);
       console.log(`\nTo view: open "${bookPdf}" "${coverPath}"`);

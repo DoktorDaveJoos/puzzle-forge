@@ -6,14 +6,15 @@ import puppeteer from 'puppeteer';
 import { createRequire } from 'module';
 import { dirname, resolve } from 'path';
 import type { BookConfig } from '../schemas/book-config.js';
+import { formatCast, type StoryBible } from '../schemas/story-bible.js';
 import { KDP_TRIM_SIZES, BLEED } from '../pdf/kdp-specs.js';
-import { humanizeSlug, sleep } from '../utils/strings.js';
+import { generateImage } from './image-client.js';
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
 export interface CoverGeneratorOptions {
   config: BookConfig;
-  theme: string;
+  bible: StoryBible;
   outputPath: string;
   force: boolean;
 }
@@ -27,38 +28,16 @@ interface CoverDimensions {
   bleed: number;
 }
 
-interface CoverScene {
-  scene: string;
-  backColor: string;
-}
-
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const PAPER_THICKNESS = { white: 0.002252, cream: 0.0025 } as const;
 const COVER_ALLOWANCE = 0.06;
 const SOLUTIONS_PER_PAGE = 4;
-const MAX_RETRIES = 3;
-const RETRY_DELAY_MS = 2000;
 
-const SCENE_PROMPT = `You are designing a children's book cover for a puzzle activity book about "{theme}" \
-for ages {age_range}. The book is titled "{title}".
-
-Generate:
-1. A vivid, detailed scene description for the front cover illustration. \
-It should be colorful, cheerful, eye-catching, and appeal to children and parents. \
-Feature cute characters and elements related to the {theme} theme in a fun, dynamic scene. \
-Leave space in the upper portion for the title text overlay.
-2. A background color hex code for the back cover — choose a pastel or muted hex color \
-(lightness > 70%) that complements the theme. The back cover will have dark text on this background.
-
-Return JSON: {"scene": "...", "backColor": "#..."}`;
-
-const IMAGE_PROMPT_PREFIX = `Vibrant, colorful children's book cover illustration designed for children ages 4-8. \
+const IMAGE_PROMPT_PREAMBLE = `Vibrant, colorful children's book cover illustration designed for children ages 4-8. \
 Professional quality, eye-catching and appealing. Bright cheerful colors, cute cartoon style, digital illustration. \
 No text, no letters, no numbers, no words anywhere in the image. \
-Leave the upper 25% of the image with a lighter or simpler area for title text overlay.
-
-Scene: `;
+Leave the upper 25% of the image with a lighter or simpler area for title text overlay.`;
 
 // ─── Page Count ─────────────────────────────────────────────────────────────
 
@@ -98,67 +77,19 @@ function getCoverDimensions(config: BookConfig, pageCount: number): CoverDimensi
   };
 }
 
-// ─── Scene Generation ───────────────────────────────────────────────────────
+// ─── Prompt Building ────────────────────────────────────────────────────────
 
-async function generateScene(ai: GoogleGenAI, theme: string, config: BookConfig): Promise<CoverScene> {
-  const prompt = SCENE_PROMPT
-    .replaceAll('{theme}', humanizeSlug(theme))
-    .replaceAll('{age_range}', config.meta.age_range)
-    .replaceAll('{title}', config.meta.title);
+function buildCoverPrompt(bible: StoryBible): string {
+  return `${IMAGE_PROMPT_PREAMBLE}
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: {
-      temperature: 1.0,
-      responseMimeType: 'application/json',
-    },
-  });
+Recurring characters (must match the interior book illustrations):
+${formatCast(bible)}
 
-  const text = response.text?.trim();
-  if (!text) throw new Error('Scene generation returned empty response');
+Art direction: ${bible.style.art_direction}
+Color palette: ${bible.style.palette.join(', ')}
+Mood: ${bible.style.mood}
 
-  const parsed = JSON.parse(text) as CoverScene;
-  if (!parsed.scene || !parsed.backColor) {
-    throw new Error('Scene generation returned incomplete JSON');
-  }
-
-  return parsed;
-}
-
-// ─── Cover Art Generation ───────────────────────────────────────────────────
-
-async function generateCoverArt(ai: GoogleGenAI, sceneDescription: string): Promise<Buffer> {
-  const prompt = IMAGE_PROMPT_PREFIX + sceneDescription;
-
-  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const response = await ai.models.generateImages({
-        model: 'imagen-4.0-ultra-generate-001',
-        prompt,
-        config: {
-          numberOfImages: 1,
-          aspectRatio: '3:4',
-          imageSize: '2K',
-        },
-      });
-
-      const imageBytes = response.generatedImages?.[0]?.image?.imageBytes;
-      if (!imageBytes) throw new Error('No image data in response');
-
-      return Buffer.from(imageBytes, 'base64');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (attempt < MAX_RETRIES) {
-        console.log(`\u26a0\ufe0f  Attempt ${attempt}/${MAX_RETRIES} failed: ${msg}. Retrying...`);
-        await sleep(RETRY_DELAY_MS);
-      } else {
-        throw new Error(`Cover art generation failed after ${MAX_RETRIES} attempts: ${msg}`);
-      }
-    }
-  }
-
-  throw new Error('Unreachable');
+Scene: ${bible.cover.scene}`;
 }
 
 // ─── Fonts ──────────────────────────────────────────────────────────────────
@@ -356,7 +287,7 @@ async function renderCoverPdf(html: string, dims: CoverDimensions, outputPath: s
 // ─── Main Export ────────────────────────────────────────────────────────────
 
 export async function generateCover(ai: GoogleGenAI, options: CoverGeneratorOptions): Promise<string> {
-  const { config, theme, outputPath, force } = options;
+  const { config, bible, outputPath, force } = options;
 
   if (fs.existsSync(outputPath) && !force) {
     throw new Error(`Cover already exists: ${outputPath}. Use --force to overwrite.`);
@@ -364,24 +295,19 @@ export async function generateCover(ai: GoogleGenAI, options: CoverGeneratorOpti
 
   const pageCount = countPages(config);
   const dims = getCoverDimensions(config, pageCount);
+  const { backColor } = bible.cover;
 
   console.log(`\ud83d\udcd0 Cover dimensions: ${dims.totalWidth.toFixed(2)}" x ${dims.totalHeight.toFixed(2)}" (spine: ${dims.spineWidth.toFixed(2)}")`);
   console.log(`\ud83d\udcc4 Page count: ${pageCount}`);
-
-  // Step 1: Generate scene description + back color
-  console.log(`\ud83c\udfa8 Generating cover scene for theme: ${theme}`);
-  const { scene, backColor } = await generateScene(ai, theme, config);
-  console.log(`\u2705 Scene: ${scene.slice(0, 80)}...`);
+  console.log(`\u2705 Scene: ${bible.cover.scene.slice(0, 80)}...`);
   console.log(`\ud83c\udfa8 Back cover color: ${backColor}`);
 
-  // Step 2: Generate front cover art
   console.log(`\ud83d\uddbc\ufe0f  Generating front cover art...`);
-  const coverArt = await generateCoverArt(ai, scene);
+  const coverArt = await generateImage(ai, buildCoverPrompt(bible));
   const coverArtPath = path.join(os.tmpdir(), `puzzle-forge-cover-${Date.now()}.png`);
   fs.writeFileSync(coverArtPath, coverArt);
   console.log(`\u2705 Cover art generated`);
 
-  // Step 3: Compose cover PDF
   console.log(`\ud83d\udcc4 Composing cover PDF...`);
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   const html = buildCoverHtml(dims, config, coverArtPath, backColor);
