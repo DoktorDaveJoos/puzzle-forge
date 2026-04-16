@@ -17,6 +17,7 @@ import './engines/sudoku.js';
 import './engines/connect-dots.js';
 import './engines/picross.js';
 import './engines/word-search.js';
+import './engines/coloring.js';
 
 const program = new Command();
 
@@ -184,6 +185,7 @@ program
   .option('--age <range>', 'Target age range', '4-6')
   .option('--language <lang>', 'Book language: de | en', 'de')
   .option('--count <n>', 'Number of puzzles', '50')
+  .option('--coloring-count <n>', 'Number of full-page coloring pages (0 skips them)', '0')
   .option('--seed <n>', 'Master seed (random if omitted)')
   .option(
     '--background-count <n>',
@@ -197,6 +199,7 @@ program
     age: string;
     language: string;
     count: string;
+    coloringCount: string;
     seed?: string;
     backgroundCount?: string;
     as?: string;
@@ -209,6 +212,7 @@ program
         './generators/story-generator.js'
       );
       const { generateTheme } = await import('./generators/theme-generator.js');
+      const { generateColoringPages } = await import('./generators/coloring-generator.js');
       const { generateBookConfig, writeBookConfig } = await import('./generators/config-generator.js');
       const { generateCover } = await import('./generators/cover-generator.js');
 
@@ -216,6 +220,7 @@ program
       const ageRange = AgeRangeSchema.parse(opts.age);
       const language = LanguageSchema.parse(opts.language);
       const puzzleCount = parseInt(opts.count, 10);
+      const coloringCount = parseInt(opts.coloringCount, 10);
       const seed = opts.seed ? parseInt(opts.seed, 10) : Math.floor(Math.random() * 2147483647);
       const absOutput = resolve(opts.output);
 
@@ -247,6 +252,15 @@ program
         await generateTheme({ bible, force: opts.force });
       }
 
+      if (coloringCount > 0) {
+        const coloringDir = resolve(themeDir, 'coloring');
+        if (existsSync(coloringDir) && !opts.force) {
+          console.log(`\ud83c\udfa8 Coloring pages for "${slug}" already exist, skipping generation`);
+        } else {
+          await generateColoringPages({ bible, count: coloringCount, force: opts.force });
+        }
+      }
+
       const booksDir = resolve('books');
       mkdirSync(booksDir, { recursive: true });
       const configPath = resolve(booksDir, `${slug}.yaml`);
@@ -256,7 +270,7 @@ program
         console.log(`\ud83d\udcc4 Config "${configPath}" already exists, loading`);
         config = loadConfig(configPath);
       } else {
-        config = generateBookConfig({ bible, puzzleCount, seed, language });
+        config = generateBookConfig({ bible, puzzleCount, seed, language, coloringCount });
         writeBookConfig(config, configPath);
       }
 

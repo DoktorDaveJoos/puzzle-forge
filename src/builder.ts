@@ -10,6 +10,7 @@ import {
   composeInstructionsPage,
   composeNotesPage,
   composeSolutionGridPage,
+  composeColoringPage,
   type BackgroundInfo,
 } from './composer/svg-composer.js';
 import { buildSolutionPages, type SolutionEntry } from './solutions/solution-page.js';
@@ -18,6 +19,7 @@ import { renderPdf } from './pdf/renderer.js';
 import { getString } from './i18n/strings.js';
 import { loadThemeManifest } from './themes/loader.js';
 import { loadThemeWords } from './themes/theme-words.js';
+import { loadThemeColoringImages } from './themes/coloring-images.js';
 import './engines/maze.js'; // Register maze engine
 
 // ─── loadConfig ───────────────────────────────────────────────────────────────
@@ -44,6 +46,7 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
   const bgFiles = manifest.backgrounds?.files;
   const cutout = manifest.backgrounds?.cutout;
   const themeWords = await loadThemeWords(config.theme, meta.language);
+  const coloringImages = await loadThemeColoringImages(config.theme);
   let bgPageIndex = 0;
 
   if (bgFiles) {
@@ -90,9 +93,11 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
           ageRange: meta.age_range,
           rng,
           options: item.options,
+          puzzleIndex: i,
           themeContext: {
             language: meta.language,
             ...(themeWords !== undefined ? { words: themeWords } : {}),
+            ...(coloringImages !== undefined ? { coloringImages } : {}),
           },
         });
         puzzles.push(puzzle);
@@ -107,10 +112,17 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
   // - title-page: 1 page each
   // - instructions: 1 page each
   // - puzzle-section: 1 page per puzzle
-  // - solutions: ceil(totalPuzzles / 4) pages (2x2 grid)
+  // - solutions: ceil(solvablePuzzles / 4) pages (2x2 grid)
+  //   full-art puzzles (coloring pages) don't produce solutions, so they're
+  //   excluded from the solutions-page count.
   const SOLUTIONS_PER_PAGE = 4;
   const SOLUTION_COLS = 2;
   const SOLUTION_ROWS = 2;
+
+  const solvablePuzzles = sectionPuzzles.reduce(
+    (n, sp) => n + sp.puzzles.filter(p => p.metadata.pageStyle !== 'full-art').length,
+    0,
+  );
 
   let pageCount = 0;
   for (const item of content) {
@@ -119,7 +131,7 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
     else if (item.type === 'puzzle-section') {
       pageCount += item.count;
     } else if (item.type === 'solutions') {
-      pageCount += Math.ceil(totalPuzzles / SOLUTIONS_PER_PAGE);
+      pageCount += Math.ceil(solvablePuzzles / SOLUTIONS_PER_PAGE);
     }
   }
 
@@ -173,25 +185,42 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
 
       for (const puzzle of puzzles) {
         pageNumber += 1;
-        pages.push(
-          composePuzzlePage({
-            trimSize: format.trim_size,
-            hasBleed: format.bleed,
-            totalPageCount,
-            language: meta.language,
-            pageNumber,
-            puzzleSvg: puzzle.puzzleSvg,
-            heading,
-            puzzleIndex: globalPuzzleIndex,
-            background: nextBackground(),
-          }),
-        );
+        const isFullArt = puzzle.metadata.pageStyle === 'full-art';
 
-        allSolutions.push({
-          svg: puzzle.solutionSvg,
-          puzzleNumber: globalPuzzleIndex,
-          layout: puzzle.metadata.solutionLayout,
-        });
+        if (isFullArt) {
+          pages.push(
+            composeColoringPage({
+              trimSize: format.trim_size,
+              hasBleed: format.bleed,
+              totalPageCount,
+              language: meta.language,
+              pageNumber,
+              puzzleSvg: puzzle.puzzleSvg,
+            }),
+          );
+        } else {
+          pages.push(
+            composePuzzlePage({
+              trimSize: format.trim_size,
+              hasBleed: format.bleed,
+              totalPageCount,
+              language: meta.language,
+              pageNumber,
+              puzzleSvg: puzzle.puzzleSvg,
+              heading,
+              puzzleIndex: globalPuzzleIndex,
+              background: nextBackground(),
+            }),
+          );
+        }
+
+        if (!isFullArt) {
+          allSolutions.push({
+            svg: puzzle.solutionSvg,
+            puzzleNumber: globalPuzzleIndex,
+            layout: puzzle.metadata.solutionLayout,
+          });
+        }
         globalPuzzleIndex += 1;
       }
 

@@ -5,6 +5,7 @@ import type { SolutionLayout } from '../solutions/solution-page.js';
 export interface ThemeContext {
   language: Language;
   words?: string[];
+  coloringImages?: string[];
 }
 
 export interface PuzzleConfig {
@@ -12,6 +13,7 @@ export interface PuzzleConfig {
   rng: SeededRNG;
   options?: Record<string, unknown>;
   themeContext?: ThemeContext;
+  puzzleIndex?: number;
 }
 
 export interface GeneratedPuzzle {

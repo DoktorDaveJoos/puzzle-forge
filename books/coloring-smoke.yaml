@@ -1,0 +1,28 @@
+meta:
+  title: Coloring Smoke Test
+  subtitle: Full-art engine
+  author: David
+  language: de
+  age_range: 4-6
+format:
+  trim_size: 8.5x11
+  bleed: true
+  paper_color: white
+  ink_type: bw
+theme: dinosaurs
+seed: 42
+content:
+  - type: title-page
+  - type: instructions
+    text: Ausmalen mit Dinos!
+  - type: puzzle-section
+    engine: maze
+    count: 2
+    heading: Labyrinth
+  - type: puzzle-section
+    engine: coloring
+    count: 2
+    heading: Ausmalen
+  - type: solutions
+    layout: grid
+    heading: Lösungen

@@ -56,4 +56,48 @@ describe('generateBookConfig', () => {
       expect(solutions.heading).toBe('Solutions');
     }
   });
+
+  it('omits a coloring section when coloringCount is zero or unset', () => {
+    const config = generateBookConfig({ bible: bibleDe, puzzleCount: 10, seed: 1 });
+    const coloring = config.content.find(
+      c => c.type === 'puzzle-section' && c.engine === 'coloring',
+    );
+    expect(coloring).toBeUndefined();
+  });
+
+  it('inserts a coloring section before solutions when coloringCount > 0', () => {
+    const config = generateBookConfig({
+      bible: bibleDe,
+      puzzleCount: 5,
+      seed: 1,
+      coloringCount: 3,
+      language: 'de',
+    });
+    const indices = config.content.map(c => c.type + ('engine' in c ? `:${c.engine}` : ''));
+    const coloringIdx = indices.findIndex(s => s === 'puzzle-section:coloring');
+    const solutionsIdx = indices.findIndex(s => s === 'solutions');
+    expect(coloringIdx).toBeGreaterThan(-1);
+    expect(solutionsIdx).toBeGreaterThan(coloringIdx);
+    const coloring = config.content[coloringIdx];
+    if (coloring?.type === 'puzzle-section') {
+      expect(coloring.count).toBe(3);
+      expect(coloring.heading).toBe('Ausmalen');
+    }
+  });
+
+  it('uses an English coloring heading when language is en', () => {
+    const config = generateBookConfig({
+      bible: bibleEn,
+      puzzleCount: 5,
+      seed: 1,
+      coloringCount: 2,
+      language: 'en',
+    });
+    const coloring = config.content.find(
+      c => c.type === 'puzzle-section' && c.engine === 'coloring',
+    );
+    if (coloring?.type === 'puzzle-section') {
+      expect(coloring.heading).toBe('Coloring');
+    }
+  });
 });

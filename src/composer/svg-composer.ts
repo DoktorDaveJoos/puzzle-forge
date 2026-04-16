@@ -42,6 +42,10 @@ export interface SolutionGridPageParams extends BasePageParams {
   cells: Array<{ puzzleNumber: number; solutionSvg: string }>;
 }
 
+export interface ColoringPageParams extends BasePageParams {
+  puzzleSvg: string;
+}
+
 function pageStyle(trimSize: TrimSize, hasBleed: boolean): string {
   const dims = getPageDimensions(trimSize, hasBleed);
   return [
@@ -117,6 +121,19 @@ export function composeTitlePage(params: TitlePageParams): string {
   ${bgHtml}<div style="${innerStyle}; display: flex; flex-direction: column; align-items: center; justify-content: center;">
     <div style="font-family: 'Fredoka One', cursive; font-size: 36pt; text-align: center;">${title}</div>${subtitleHtml}${authorHtml}
   </div>
+</div>`;
+}
+
+// Coloring pages replace the border-frame + puzzle composition with a single
+// edge-to-edge line-art image. No heading, no background frame — the image
+// fills the whole bleed area so the line art reaches the trim edge.
+export function composeColoringPage(params: ColoringPageParams): string {
+  const { puzzleSvg, pageNumber, trimSize, hasBleed } = params;
+  const outerStyle = pageStyle(trimSize, hasBleed);
+
+  return `<div class="page" style="${outerStyle}">
+  <div style="position:absolute;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;">${puzzleSvg}</div>
+  <div style="position:absolute;bottom:0.25in;left:0;right:0;font-family:'Nunito',sans-serif;font-size:9pt;text-align:center;opacity:0.6;">${pageNumber}</div>
 </div>`;
 }
 
