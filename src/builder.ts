@@ -17,6 +17,7 @@ import { buildHtmlDocument } from './pdf/page-template.js';
 import { renderPdf } from './pdf/renderer.js';
 import { getString } from './i18n/strings.js';
 import { loadThemeManifest } from './themes/loader.js';
+import { loadThemeWords } from './themes/theme-words.js';
 import './engines/maze.js'; // Register maze engine
 
 // ─── loadConfig ───────────────────────────────────────────────────────────────
@@ -42,6 +43,7 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
   const manifest = await loadThemeManifest(config.theme);
   const bgFiles = manifest.backgrounds?.files;
   const cutout = manifest.backgrounds?.cutout;
+  const themeWords = await loadThemeWords(config.theme, meta.language);
   let bgPageIndex = 0;
 
   if (bgFiles) {
@@ -88,6 +90,10 @@ export async function assemblePages(config: BookConfig): Promise<string[]> {
           ageRange: meta.age_range,
           rng,
           options: item.options,
+          themeContext: {
+            language: meta.language,
+            ...(themeWords !== undefined ? { words: themeWords } : {}),
+          },
         });
         puzzles.push(puzzle);
       }

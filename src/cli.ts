@@ -16,6 +16,7 @@ import './engines/maze.js';
 import './engines/sudoku.js';
 import './engines/connect-dots.js';
 import './engines/picross.js';
+import './engines/word-search.js';
 
 const program = new Command();
 

@@ -9,7 +9,7 @@ format:
   bleed: true
   paper_color: white
   ink_type: bw
-theme: minimal
+theme: dinosaurs
 seed: 42
 content:
   - type: title-page
@@ -31,6 +31,10 @@ content:
     engine: picross
     count: 2
     heading: Pixelbild
+  - type: puzzle-section
+    engine: word-search
+    count: 2
+    heading: Wörter suchen
   - type: solutions
     layout: grid
     heading: Lösungen
