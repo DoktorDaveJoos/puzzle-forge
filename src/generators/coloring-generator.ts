@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
 import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
 import { generateImage } from './image-client.js';
+import { binarizeForPrint, runInPool, validateThemeSlug } from './image-utils.js';
 
 export interface ColoringGeneratorOptions {
   bible: StoryBible;
@@ -32,12 +32,6 @@ HOLLOW BLACK OUTLINE on PURE WHITE. NEVER fill any interior with black or gray. 
 Every enclosed region is WHITE INTERIOR ready for a child to color in. Ignore any color words \
 elsewhere in this prompt — output is strictly black ink line art on white paper.`;
 
-function validateSlug(slug: string): void {
-  if (!/^[a-z0-9-]+$/.test(slug)) {
-    throw new Error('Theme slug must be lowercase alphanumeric with hyphens only');
-  }
-}
-
 function buildColoringPrompt(bible: StoryBible, sceneIdx: number): string {
   // Rotate through beat scenes for variety; each coloring page draws the
   // scene as a full composition (as opposed to the border-frame variant).
@@ -56,15 +50,6 @@ ${COLORING_PROMPT_SUFFIX}
 ${COLORING_FINAL}`;
 }
 
-async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
-  return sharp(imageBuffer)
-    .resize(2550, 3300, { kernel: 'lanczos3', fit: 'fill' })
-    .grayscale()
-    .threshold(230)
-    .png({ compressionLevel: 9 })
-    .toBuffer();
-}
-
 async function renderColoring(
   bible: StoryBible,
   dir: string,
@@ -79,7 +64,7 @@ async function renderColoring(
 
   try {
     const raw = await generateImage(buildColoringPrompt(bible, pageIdx));
-    const processed = await postProcess(raw);
+    const processed = await binarizeForPrint(raw);
     fs.writeFileSync(filepath, processed);
     console.log(`\u2705 [${pageIdx + 1}/${total}] saved ${filename}`);
     return filename;
@@ -89,29 +74,12 @@ async function renderColoring(
   }
 }
 
-async function renderInPool<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T, idx: number) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let cursor = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (cursor < items.length) {
-      const i = cursor++;
-      results[i] = await worker(items[i]!, i);
-    }
-  });
-  await Promise.all(runners);
-  return results;
-}
-
 export async function generateColoringPages(options: ColoringGeneratorOptions): Promise<string> {
   const { bible, count, force } = options;
   const slug = bible.theme;
   const themesDir = options.themesDir ?? path.join(process.cwd(), 'themes');
 
-  validateSlug(slug);
+  validateThemeSlug(slug);
   if (count <= 0) throw new Error('Coloring count must be positive');
 
   const dir = path.join(themesDir, slug, 'coloring');
@@ -126,7 +94,7 @@ export async function generateColoringPages(options: ColoringGeneratorOptions): 
   console.log(`\ud83c\udfa8 Generating ${count} coloring pages for theme "${slug}" (concurrency ${IMAGE_CONCURRENCY})`);
 
   const indices = Array.from({ length: count }, (_, i) => i);
-  const results = await renderInPool(indices, IMAGE_CONCURRENCY, (_, i) =>
+  const results = await runInPool(indices, IMAGE_CONCURRENCY, (_, i) =>
     renderColoring(bible, dir, i, count),
   );
 

@@ -62,12 +62,15 @@ export function computeClues(grid: Bitmap): Clues {
 
 // ─── Line solver: enumerate patterns for a single line ──────────────────────
 
+const MAX_LINE_PATTERNS = 100_000;
+
 function enumerateLinePatterns(clue: number[], size: number): number[][] {
   if (clue.length === 0) return [Array(size).fill(0)];
 
   const results: number[][] = [];
 
   function place(clueIdx: number, startPos: number, pattern: number[]): void {
+    if (results.length > MAX_LINE_PATTERNS) return;
     if (clueIdx === clue.length) {
       results.push(pattern.slice());
       return;
@@ -84,6 +87,11 @@ function enumerateLinePatterns(clue: number[], size: number): number[][] {
   }
 
   place(0, 0, Array(size).fill(0));
+  if (results.length > MAX_LINE_PATTERNS) {
+    throw new Error(
+      `picross line pattern count exceeds ${MAX_LINE_PATTERNS}; clues too loose for size ${size}`,
+    );
+  }
   return results;
 }
 

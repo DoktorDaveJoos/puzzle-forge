@@ -13,7 +13,7 @@ export interface PuzzleConfig {
   rng: SeededRNG;
   options?: Record<string, unknown>;
   themeContext?: ThemeContext;
-  puzzleIndex?: number;
+  sectionPuzzleIndex?: number;
 }
 
 export interface GeneratedPuzzle {
@@ -32,9 +32,4 @@ export interface PuzzleEngine {
   readonly type: string;
   getDefaults(ageRange: AgeRange): Record<string, unknown>;
   generate(config: PuzzleConfig): GeneratedPuzzle;
-}
-
-export interface SolutionLayout {
-  cols: number;
-  rows: number;
 }

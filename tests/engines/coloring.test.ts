@@ -28,15 +28,15 @@ describe('coloringEngine', () => {
     rmSync(dir, { recursive: true, force: true });
   });
 
-  it('embeds the image as a base64 data URL inside the puzzle SVG', () => {
+  it('references the image via a file:// URL inside the puzzle SVG', () => {
     const puzzle = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(1),
-      puzzleIndex: 0,
+      sectionPuzzleIndex: 0,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     expect(puzzle.type).toBe('coloring');
-    expect(puzzle.puzzleSvg).toContain('data:image/png;base64,');
+    expect(puzzle.puzzleSvg).toContain(`file://${imgA}`);
     expect(puzzle.puzzleSvg).toContain('<image');
     expect(puzzle.puzzleSvg).toContain('<svg');
   });
@@ -45,19 +45,19 @@ describe('coloringEngine', () => {
     const a = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(1),
-      puzzleIndex: 0,
+      sectionPuzzleIndex: 0,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     const b = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(1),
-      puzzleIndex: 1,
+      sectionPuzzleIndex: 1,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     const c = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(1),
-      puzzleIndex: 2,
+      sectionPuzzleIndex: 2,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     expect(a.metadata.imagePath).toBe(imgA);
@@ -69,7 +69,7 @@ describe('coloringEngine', () => {
     const puzzle = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(1),
-      puzzleIndex: 0,
+      sectionPuzzleIndex: 0,
       themeContext: { language: 'de', coloringImages: [imgA] },
     });
     expect(puzzle.metadata.pageStyle).toBe('full-art');
@@ -81,7 +81,7 @@ describe('coloringEngine', () => {
       coloringEngine.generate({
         ageRange: '4-6',
         rng: new SeededRNG(1),
-        puzzleIndex: 0,
+        sectionPuzzleIndex: 0,
         themeContext: { language: 'de', coloringImages: [] },
       }),
     ).toThrow(/coloring/i);
@@ -90,7 +90,7 @@ describe('coloringEngine', () => {
       coloringEngine.generate({
         ageRange: '4-6',
         rng: new SeededRNG(1),
-        puzzleIndex: 0,
+        sectionPuzzleIndex: 0,
         themeContext: { language: 'de' },
       }),
     ).toThrow(/coloring/i);
@@ -100,13 +100,13 @@ describe('coloringEngine', () => {
     const a = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(9),
-      puzzleIndex: 0,
+      sectionPuzzleIndex: 0,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     const b = coloringEngine.generate({
       ageRange: '4-6',
       rng: new SeededRNG(9),
-      puzzleIndex: 0,
+      sectionPuzzleIndex: 0,
       themeContext: { language: 'de', coloringImages: [imgA, imgB] },
     });
     expect(a.puzzleSvg).toBe(b.puzzleSvg);

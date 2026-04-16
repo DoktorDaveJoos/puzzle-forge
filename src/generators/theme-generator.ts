@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import sharp from 'sharp';
 import { humanizeSlug } from '../utils/strings.js';
 import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
 import { generateImage } from './image-client.js';
+import { binarizeForPrint, runInPool, validateThemeSlug } from './image-utils.js';
 
 export interface ThemeGeneratorOptions {
   bible: StoryBible;
@@ -40,12 +40,6 @@ OUTLINES on PURE WHITE. NEVER fill character bodies with black or gray. NO silho
 has a WHITE INTERIOR ready for a child to color in. Ignore any color words elsewhere in this prompt — \
 interior is strictly black ink line art on white paper.`;
 
-function validateSlug(slug: string): void {
-  if (!/^[a-z0-9-]+$/.test(slug)) {
-    throw new Error('Theme slug must be lowercase alphanumeric with hyphens only');
-  }
-}
-
 function buildImagePrompt(bible: StoryBible, scene: string): string {
   return `${IMAGE_PROMPT_PREAMBLE}
 
@@ -59,16 +53,6 @@ Scene for this page (place every character small and delicate inside the narrow 
 ${IMAGE_PROMPT_SUFFIX}
 
 ${FINAL_CONSTRAINT}`;
-}
-
-async function postProcess(imageBuffer: Buffer): Promise<Buffer> {
-  // 8.5×11" at 300 DPI; resize first so threshold cuts a smooth lanczos grayscale
-  return sharp(imageBuffer)
-    .resize(2550, 3300, { kernel: 'lanczos3', fit: 'fill' })
-    .grayscale()
-    .threshold(230)
-    .png({ compressionLevel: 9 })
-    .toBuffer();
 }
 
 function writeManifest(themeDir: string, slug: string, files: string[]): void {
@@ -107,7 +91,7 @@ async function renderBeat(
 
   try {
     const raw = await generateImage(buildImagePrompt(bible, beat.scene));
-    const processed = await postProcess(raw);
+    const processed = await binarizeForPrint(raw);
     fs.writeFileSync(filepath, processed);
     console.log(`\u2705 [${beat.index}/${total}] saved`);
     return `backgrounds/${filename}`;
@@ -117,29 +101,12 @@ async function renderBeat(
   }
 }
 
-async function renderInPool<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let cursor = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (cursor < items.length) {
-      const i = cursor++;
-      results[i] = await worker(items[i]);
-    }
-  });
-  await Promise.all(runners);
-  return results;
-}
-
 export async function generateTheme(options: ThemeGeneratorOptions): Promise<string> {
   const { bible, force } = options;
   const slug = bible.theme;
   const themesDir = options.themesDir ?? path.join(process.cwd(), 'themes');
 
-  validateSlug(slug);
+  validateThemeSlug(slug);
 
   const themeDir = path.join(themesDir, slug);
   const bgDir = path.join(themeDir, 'backgrounds');
@@ -157,7 +124,7 @@ export async function generateTheme(options: ThemeGeneratorOptions): Promise<str
   fs.mkdirSync(bgDir, { recursive: true });
 
   const total = bible.beats.length;
-  const results = await renderInPool(bible.beats, IMAGE_CONCURRENCY, beat =>
+  const results = await runInPool(bible.beats, IMAGE_CONCURRENCY, beat =>
     renderBeat(bible, bgDir, beat, total),
   );
 
