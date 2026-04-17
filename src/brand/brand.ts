@@ -124,8 +124,9 @@ export function getInteriorLineArtBlock(ageRange: AgeRange): string {
   return base;
 }
 
-// Layout guidance for puzzle-border-frame prompts. Tier-gated so the youngest
-// tier gets characters large enough for small hands to color comfortably.
+// Layout guidance for puzzle-border-frame prompts. Tier-gated: 4-6 gets
+// larger colorable characters plus a warmer "generous shapes" closing; 6-8
+// and 8-12 keep the original small-and-delicate rule.
 export function getBorderLayoutRules(ageRange: AgeRange): string {
   const intro = `Layout — IMPORTANT: This image is a frame for a puzzle. After you draw it, an OPAQUE puzzle illustration 75% wide by 80% tall will be PASTED OVER THE CENTER of your image. Anything you draw inside that center zone will be COMPLETELY HIDDEN in the final book.
   • Keep a generous PURE WHITE safety zone covering the central 75% × 80% of the page — no lines, no elements, no decoration anywhere inside it.
@@ -140,6 +141,7 @@ ${tail}
   • The border is the only visible canvas. Make it warm and inviting with a handful of generous colorable shapes rather than packed with tiny fillers.`;
   }
 
+  // 6-8 and 8-12: shared small-and-delicate rule (older tiers are puzzle-solvers, not colorers)
   return `${intro}
   • Draw characters SMALL AND DELICATE: each character or prop should be no larger than ~15% of the page height. Many small, finely drawn elements at the borders look better than a few large ones that overflow toward the center.
 ${tail}
