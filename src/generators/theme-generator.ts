@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { humanizeSlug } from '../utils/strings.js';
 import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
+import { getInteriorLineArtBlock, getBorderLayoutRules } from '../brand/brand.js';
 import { generateImage } from './image-client.js';
 import { binarizeForPrint, runInPool, validateThemeSlug } from './image-utils.js';
 
@@ -13,46 +14,15 @@ export interface ThemeGeneratorOptions {
 
 const IMAGE_CONCURRENCY = 4;
 
-const IMAGE_PROMPT_PREAMBLE = `Children's coloring book page — decorative border frame illustration. \
-Black ink line art on white paper. Bold, clean, smooth outlines, high contrast, thick outlines. \
-No shading, no gradients, no color, no gray. No text, no letters, no numbers.
-
-Layout — IMPORTANT: This image is a frame for a maze puzzle. After you draw it, an OPAQUE puzzle \
-illustration 75% wide by 80% tall will be PASTED OVER THE CENTER of your image. Anything you draw \
-inside that center zone will be COMPLETELY HIDDEN in the final book.
-  • Keep a generous PURE WHITE safety zone covering the central 75% × 80% of the page — no lines, \
-no elements, no decoration anywhere inside it.
-  • EVERY character, prop, and decoration must live in a NARROW 12–15% border strip along the top, \
-bottom, left, right, and the four corners.
-  • Draw characters SMALL AND DELICATE: each character or prop should be no larger than ~15% of \
-the page height. Many small, finely drawn elements at the borders look better than a few large \
-ones that overflow toward the center.
-  • DO NOT draw large characters that sprawl into the middle half of the page — they will be \
-hidden by the puzzle. If a scene implies a big creature, draw just its head peeking in from a corner.
-  • The border is the only visible canvas. Make it rich with small, fine details that frame the \
-empty center; do not let any single element dominate.`;
-
-const IMAGE_PROMPT_SUFFIX = `Professional coloring book quality with clear lines easy to color in. \
-Big expressive eyes, rounded shapes, fun details, kid-friendly.`;
-
-const FINAL_CONSTRAINT = `FINAL CONSTRAINT: All characters and elements must be drawn as HOLLOW BLACK \
-OUTLINES on PURE WHITE. NEVER fill character bodies with black or gray. NO silhouettes. Each character \
-has a WHITE INTERIOR ready for a child to color in. Ignore any color words elsewhere in this prompt — \
-interior is strictly black ink line art on white paper.`;
-
 function buildImagePrompt(bible: StoryBible, scene: string): string {
-  return `${IMAGE_PROMPT_PREAMBLE}
+  return `${getInteriorLineArtBlock(bible.age_range)}
+
+${getBorderLayoutRules(bible.age_range)}
 
 Recurring characters (form only, drawn as hollow outlines):
 ${formatCastSilhouettes(bible)}
 
-Art direction: ${bible.style.art_direction}
-
-Scene for this page (place every character small and delicate inside the narrow 12–15% outer border strip; the central 75% × 80% must stay pure white): ${scene}
-
-${IMAGE_PROMPT_SUFFIX}
-
-${FINAL_CONSTRAINT}`;
+Scene for this page (place every character inside the narrow 12–15% outer border strip; the central 75% × 80% must stay pure white): ${scene}`;
 }
 
 function writeManifest(themeDir: string, slug: string, files: string[]): void {
