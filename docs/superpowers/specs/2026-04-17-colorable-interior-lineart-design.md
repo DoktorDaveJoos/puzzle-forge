@@ -18,11 +18,14 @@ The brand spec itself is fine — the fix is in prompt enforcement, scoped to th
 
 ## 2. Goal
 
+Coloring is primarily a **4–6 activity**. By the time a kid is in the 6–8 or 8–12 tier they are focused on solving the puzzle, not coloring the frame around it. The brand spec already reflects this with thinner strokes and lower decoration density per tier. This design extends that principle: colorability constraints apply **only to the 4–6 tier**.
+
 Every interior line-art page produced by `theme-generator.ts` (border frames) and `coloring-generator.ts` (full-page coloring pages) must:
 
 1. Preserve the Whimsical Folk DNA defined in `docs/superpowers/specs/2026-04-16-brand-design-and-prompt-strategy.md`.
-2. Be fully colorable by a child — every visible shape is a hollow outline, every enclosed region is large enough for a crayon, solid ink is reserved for a few named exceptions only.
-3. Leave the cover generator's prompt and output unchanged. Covers are *already colored* at generation time; coloring-book rules do not apply.
+2. **For the 4–6 tier:** be fully colorable by a child — every visible shape is a hollow outline, every enclosed region is large enough for a crayon, solid ink is reserved for a few named exceptions only.
+3. **For the 6–8 and 8–12 tiers:** behave exactly as today. These are puzzle-solvers; the frame is decorative, not meant to be colored.
+4. Leave the cover generator's prompt and output unchanged. Covers are *already colored* at generation time; coloring-book rules do not apply.
 
 ## 3. Approach — `getInteriorLineArtBlock()`
 
@@ -30,15 +33,25 @@ Introduce a second brand-block variant in `src/brand/brand.ts`, layered on top o
 
 ```
 getBrandBlock(ageRange)                → base Whimsical Folk identity (unchanged)
-getInteriorLineArtBlock(ageRange)      → base + colorability rules     (NEW)
+getInteriorLineArtBlock(ageRange)      → tier-gated: base + colorability rules for 4–6, pass-through for 6–8 / 8–12 (NEW)
 getCoverBrandBlock(ageRange)           → base + color palette + cover composition (unchanged)
+```
+
+Pseudocode:
+
+```
+getInteriorLineArtBlock(ageRange) =
+  ageRange === '4-6'
+    ? getBrandBlock(ageRange) + COLORABILITY_RULES
+    : getBrandBlock(ageRange)
 ```
 
 Why a new function instead of tightening the base:
 
 - `getCoverBrandBlock()` composes `getBrandBlock()`. Tightening the base would bleed colorability constraints into cover prompts where they are meaningless and potentially counter-productive ("no solid fills" on a cover that *is* colored).
 - Clean separation means a future cover prompt adjustment never risks breaking interior-art colorability, and vice versa.
-- The base `getBrandBlock()` stays a pure style statement. `getInteriorLineArtBlock()` is explicit about its purpose ("the child colors this page").
+- The base `getBrandBlock()` stays a pure style statement. `getInteriorLineArtBlock()` is explicit about its purpose ("the 4–6 child colors this page; older tiers just get the base look").
+- Gating lives inside the function so callers (`theme-generator`, `coloring-generator`) never branch on age. They call one function; it resolves the right rules by tier.
 
 ### 3.1 Call sites
 
@@ -50,9 +63,9 @@ Why a new function instead of tightening the base:
 
 Both interior call sites continue to prepend their existing layout blocks (`BORDER_LAYOUT_RULES`, `FULL_PAGE_LAYOUT_RULES`) and cast/scene lines as today. Only the style/identity block swaps.
 
-### 3.2 The colorability rules appended to the brand block
+### 3.2 The colorability rules (4–6 only)
 
-`getInteriorLineArtBlock()` returns `getBrandBlock(ageRange)` plus this appended section:
+For `ageRange === '4-6'`, `getInteriorLineArtBlock()` returns `getBrandBlock(ageRange)` plus this appended section. For 6–8 and 8–12 this section is **not** appended.
 
 ```
 COLORABILITY RULES — this page will be colored by a child:
@@ -72,16 +85,18 @@ COLORABILITY RULES — this page will be colored by a child:
     must read as small outlined circles, not filled blobs.
 ```
 
-These rules intentionally override the general "small dots allowed" language in the base brand block: for interior line-art, dots are outlined circles. The base block's "NEVER fill character bodies with black or gray" is kept and extended to "NEVER fill anything except eye pupils and one nose dot."
+For the 4–6 tier these rules intentionally override the "small dots allowed" language in the base brand block: dots become outlined circles. The base block's "NEVER fill character bodies with black or gray" is kept and extended to "NEVER fill anything except eye pupils and one nose dot." Older tiers retain the base language as-is.
 
-### 3.3 Border-frame specific nudge
+### 3.3 Border-frame character size (4–6 only)
 
-`theme-generator.ts`'s `BORDER_LAYOUT_RULES` already specifies a 12–15% border strip and small characters. To make characters read as *colorable characters* rather than *decoration*, adjust the character-size guidance in that block:
+`theme-generator.ts`'s `BORDER_LAYOUT_RULES` currently specifies *"each character or prop should be no larger than ~15% of the page height"* regardless of tier. For 4–6 frames we want characters that read as colorable characters, not tiny decorations. For older tiers, the current guidance is fine — the frame is decorative, and smaller elements match the thinner stroke weights and sparser density the brand spec already prescribes.
 
-- Current: *"each character or prop should be no larger than ~15% of the page height"*
-- New: *"each character or prop should be roughly 18–22% of the page height — large enough to be colored as a character, not so large it crosses the central safety zone."*
+Implementation: turn `BORDER_LAYOUT_RULES` into a tiny helper `getBorderLayoutRules(ageRange)` that returns:
 
-No other changes to `BORDER_LAYOUT_RULES` or `FULL_PAGE_LAYOUT_RULES`.
+- **4–6:** *"each character or prop should be roughly 18–22% of the page height — large enough to be colored as a character, not so large it crosses the central safety zone."*
+- **6–8 and 8–12:** current rules, unchanged.
+
+No other changes to the layout blocks or to `FULL_PAGE_LAYOUT_RULES`.
 
 ## 4. What stays the same
 
@@ -96,11 +111,12 @@ No other changes to `BORDER_LAYOUT_RULES` or `FULL_PAGE_LAYOUT_RULES`.
 
 The change is a prompt tweak; success is visual. After implementation:
 
-1. Regenerate `cats` backgrounds (`theme-generator` with `--force`) and inspect `themes/cats/backgrounds/*.png` against the acceptance criteria below.
-2. Generate a small `cats` coloring pack (e.g., 3 pages) via `coloring-generator` and inspect the same way.
-3. Regenerate the `cats` cover and confirm it is visually unchanged in style (sanity check that the cover path didn't accidentally pick up colorability rules).
+1. Regenerate `cats` backgrounds (4–6 tier, `theme-generator` with `--force`) and inspect `themes/cats/backgrounds/*.png` against the 4–6 acceptance criteria below.
+2. Generate a small `cats` coloring pack (3 pages) via `coloring-generator` and inspect the same way.
+3. Regenerate a `dinosaurs` or similar non-4–6 theme's backgrounds and confirm the output is visually unchanged from today — this is the regression check that older tiers are not affected.
+4. Regenerate the `cats` cover and confirm it is visually unchanged in style (sanity check that the cover path didn't accidentally pick up colorability rules).
 
-**Acceptance criteria per interior page:**
+**Acceptance criteria for a 4–6 interior page:**
 
 - No solid-black decorative shapes (motifs, plants, hats, ears, stripes). Solid ink only on eye pupils / nose dot.
 - Every visible enclosed region is wide enough for a crayon to fill (no hairline stripes or ink-filled slivers).
@@ -108,15 +124,19 @@ The change is a prompt tweak; success is visual. After implementation:
 - Characters in corners of border frames read as small colorable characters (~20% page height), not as part of the pattern.
 - Whimsical Folk feel preserved — recognizably the same brand, not a different style.
 
+**Acceptance criteria for a 6–8 or 8–12 interior page:**
+
+- Visually indistinguishable from pre-change output for the same tier. (Regression check only — no new behavior here.)
+
 Visual acceptance is manual (eyeball the output). The only automated coverage is the small brand-block unit test described in §6.
 
 ## 6. Unit-test updates
 
-The existing tests for `brand.ts` assert the shape of `getBrandBlock()` / `getCoverBrandBlock()`. We add a parallel test for `getInteriorLineArtBlock()`:
+The existing tests for `brand.ts` assert the shape of `getBrandBlock()` / `getCoverBrandBlock()`. We add parallel tests for `getInteriorLineArtBlock()`:
 
-- Returns a string containing every `getBrandBlock()` line (i.e., properly composed on top).
-- Contains the string `COLORABILITY RULES`.
-- Varies by age tier in the same way `getBrandBlock()` does (stroke weight appears in the output).
+- For tier `4-6`: contains every `getBrandBlock('4-6')` line **and** contains the string `COLORABILITY RULES`.
+- For tiers `6-8` and `8-12`: equal to `getBrandBlock(tier)` exactly (pass-through), and does **not** contain `COLORABILITY RULES`.
+- Stroke-weight phrase for the given tier appears in the output (same invariant as `getBrandBlock`).
 
 No test changes for theme-generator / coloring-generator beyond swapping the mocked brand-block output where applicable.
 
