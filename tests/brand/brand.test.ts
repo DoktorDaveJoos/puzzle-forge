@@ -6,6 +6,7 @@ import {
   getTierCues,
   getBrandBlock,
   getInteriorLineArtBlock,
+  getBorderLayoutRules,
   getCoverBrandBlock,
   getCoverTitleColor,
 } from '../../src/brand/brand.js';
@@ -179,5 +180,33 @@ describe('getInteriorLineArtBlock', () => {
     expect(getInteriorLineArtBlock('4-6')).toMatch(/felt-tip/);
     expect(getInteriorLineArtBlock('6-8')).toMatch(/fine-liner/);
     expect(getInteriorLineArtBlock('8-12')).toMatch(/technical pen/);
+  });
+});
+
+describe('getBorderLayoutRules', () => {
+  it('uses 18–22% character size for 4-6 (large enough for small hands to color)', () => {
+    const rules = getBorderLayoutRules('4-6');
+    expect(rules).toMatch(/18[–-]22%/);
+    expect(rules).toMatch(/LARGE ENOUGH TO COLOR/);
+  });
+
+  it('keeps the existing ~15% small-and-delicate rule for 6-8', () => {
+    const rules = getBorderLayoutRules('6-8');
+    expect(rules).toMatch(/~15%/);
+    expect(rules).toMatch(/SMALL AND DELICATE/);
+    expect(rules).not.toMatch(/18[–-]22%/);
+  });
+
+  it('keeps the existing ~15% small-and-delicate rule for 8-12', () => {
+    const rules = getBorderLayoutRules('8-12');
+    expect(rules).toMatch(/~15%/);
+    expect(rules).toMatch(/SMALL AND DELICATE/);
+    expect(rules).not.toMatch(/18[–-]22%/);
+  });
+
+  it('always enforces the central 75% × 80% safety zone across tiers', () => {
+    for (const tier of ['4-6', '6-8', '8-12'] as const) {
+      expect(getBorderLayoutRules(tier)).toMatch(/75% × 80%/);
+    }
   });
 });

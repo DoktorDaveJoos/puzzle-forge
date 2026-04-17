@@ -123,3 +123,25 @@ export function getInteriorLineArtBlock(ageRange: AgeRange): string {
   }
   return base;
 }
+
+// Layout guidance for puzzle-border-frame prompts. Tier-gated so the youngest
+// tier gets characters large enough for small hands to color comfortably.
+export function getBorderLayoutRules(ageRange: AgeRange): string {
+  const intro = `Layout — IMPORTANT: This image is a frame for a puzzle. After you draw it, an OPAQUE puzzle illustration 75% wide by 80% tall will be PASTED OVER THE CENTER of your image. Anything you draw inside that center zone will be COMPLETELY HIDDEN in the final book.
+  • Keep a generous PURE WHITE safety zone covering the central 75% × 80% of the page — no lines, no elements, no decoration anywhere inside it.
+  • EVERY character, prop, and decoration must live in a NARROW 12–15% border strip along the top, bottom, left, right, and the four corners.`;
+
+  const tail = `  • DO NOT draw large characters that sprawl into the middle half of the page — they will be hidden by the puzzle. If a scene implies a big creature, draw just its head peeking in from a corner.`;
+
+  if (ageRange === '4-6') {
+    return `${intro}
+  • Draw characters LARGE ENOUGH TO COLOR: each character or prop should be roughly 18–22% of the page height — readable as a colorable character, not lost as a tiny decoration.
+${tail}
+  • The border is the only visible canvas. Make it warm and inviting with a handful of generous colorable shapes rather than packed with tiny fillers.`;
+  }
+
+  return `${intro}
+  • Draw characters SMALL AND DELICATE: each character or prop should be no larger than ~15% of the page height. Many small, finely drawn elements at the borders look better than a few large ones that overflow toward the center.
+${tail}
+  • The border is the only visible canvas. Make it rich with small, fine details that frame the empty center; do not let any single element dominate.`;
+}
