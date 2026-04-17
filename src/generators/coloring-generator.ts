@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { formatCastSilhouettes, type StoryBible } from '../schemas/story-bible.js';
+import { getInteriorLineArtBlock } from '../brand/brand.js';
 import { generateImage } from './image-client.js';
 import { binarizeForPrint, runInPool, validateThemeSlug } from './image-utils.js';
 
@@ -13,41 +14,25 @@ export interface ColoringGeneratorOptions {
 
 const IMAGE_CONCURRENCY = 4;
 
-const COLORING_PROMPT_PREAMBLE = `Children's coloring book page — single full-page illustration. \
-Black ink line art on pure white paper. Bold, clean, smooth outlines, thick outlines, high contrast. \
-No shading, no gradients, no color, no gray fills. No text, no letters, no numbers.
-
-Layout — IMPORTANT: Unlike border pages, this is a FULL-PAGE illustration. The scene should fill \
+const FULL_PAGE_LAYOUT_RULES = `Layout — IMPORTANT: this is a FULL-PAGE illustration. The scene should fill \
 the composition from top to bottom and side to side, leaving only small breathing room near the \
 edges so nothing gets clipped. Draw the characters and scene at LARGE, generous sizes — the kid \
 colors in the whole page. Aim for 5–10 distinct shapes on the page, well-spaced so each region \
-is easy to color inside without crossing lines.`;
-
-const COLORING_PROMPT_SUFFIX = `Professional coloring book quality with clear, closed outlines \
-around every fillable region. Big expressive eyes, rounded friendly shapes, fun props. \
-Kid-friendly, joyful, never scary.`;
-
-const COLORING_FINAL = `FINAL CONSTRAINT: Every character, prop, and background element is a \
-HOLLOW BLACK OUTLINE on PURE WHITE. NEVER fill any interior with black or gray. NO silhouettes. \
-Every enclosed region is WHITE INTERIOR ready for a child to color in. Ignore any color words \
-elsewhere in this prompt — output is strictly black ink line art on white paper.`;
+is easy to color inside without crossing lines. Every enclosed region must have CLOSED outlines \
+so a child can color inside without leaks.`;
 
 function buildColoringPrompt(bible: StoryBible, sceneIdx: number): string {
   // Rotate through beat scenes for variety; each coloring page draws the
   // scene as a full composition (as opposed to the border-frame variant).
   const scene = bible.beats[sceneIdx % bible.beats.length]?.scene ?? bible.cover.scene;
-  return `${COLORING_PROMPT_PREAMBLE}
+  return `${getInteriorLineArtBlock(bible.age_range)}
+
+${FULL_PAGE_LAYOUT_RULES}
 
 Recurring characters (form only, drawn as hollow outlines):
 ${formatCastSilhouettes(bible)}
 
-Art direction: ${bible.style.art_direction}
-
-Scene for this coloring page (full page, large shapes, no text): ${scene}
-
-${COLORING_PROMPT_SUFFIX}
-
-${COLORING_FINAL}`;
+Scene for this coloring page (full page, large shapes, no text): ${scene}`;
 }
 
 async function renderColoring(
